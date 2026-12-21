@@ -30,9 +30,13 @@ export const env = {
     password: optional('DB_PASSWORD', 'root'),
     database: optional('DB_DATABASE', 'finance'),
   },
-  /** Frontend API URL do Clerk: é o `iss` do token e onde ficam as chaves. */
   auth: {
+    /** Frontend API URL do Clerk: é o `iss` do token e onde ficam as chaves. */
     issuer: required('AUTH_ISSUER'),
+    /** Backend API do Clerk: o painel admin cria e bane contas por ela. */
+    clerkSecretKey: required('CLERK_SECRET_KEY'),
+    /** Admin que não depende do banco: não dá para rebaixar nem desativar. */
+    superAdminEmail: required('SUPER_ADMIN_EMAIL').toLowerCase(),
   },
   redis: {
     host: optional('REDIS_HOST', 'localhost'),

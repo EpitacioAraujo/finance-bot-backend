@@ -1,6 +1,8 @@
 import { Column, Entity } from 'typeorm';
 import { BaseEntity } from '@/shared/entities/base.entity';
 
+export type UserRole = 'user' | 'admin';
+
 @Entity('users')
 export class UserEntity extends BaseEntity {
   /** O telefone do WhatsApp é a identidade. */
@@ -23,6 +25,10 @@ export class UserEntity extends BaseEntity {
    */
   @Column('varchar', { length: 64, unique: true, nullable: true })
   authSubject!: string | null;
+
+  /** O super admin não está aqui: é quem tem o e-mail de `SUPER_ADMIN_EMAIL`. */
+  @Column('varchar', { length: 10, default: 'user' })
+  role!: UserRole;
 
   /** Id opaco: `users` não conhece a entidade de assinatura. */
   @Column('varchar', { length: 26, nullable: true })

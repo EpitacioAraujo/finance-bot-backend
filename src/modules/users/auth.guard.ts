@@ -10,6 +10,7 @@ import { JWTPayload, createRemoteJWKSet, jwtVerify } from 'jose';
 import { env } from '@/config/env';
 import { UserEntity } from '@/modules/users/entities/user.entity';
 import { UserProvisionService } from '@/modules/users/services/user-provision/user-provision.service';
+import { EffectiveRole, effectiveRole } from '@/modules/users/roles';
 
 /**
  * Constante de módulo porque o `jose` cacheia as chaves aqui dentro: uma
@@ -23,7 +24,8 @@ const JWKS = createRemoteJWKSet(
  * Session token do Clerk verificado à mão: assinatura pelo JWKS, `iss` e `azp`.
  * `phone` e `name` não vêm por padrão — são claims customizados no painel
  * (Sessions → Customize session token): `public_metadata.phone`, que o admin
- * preenche ao criar a conta, e `first_name`.
+ * preenche ao criar a conta, `first_name` e `primary_email_address`, que diz
+ * quem é o super admin.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -65,12 +67,15 @@ export class AuthGuard implements CanActivate {
     });
     if (!user.active) throw new UnauthorizedException('Usuário inativo');
 
+    const email = typeof claims.email === 'string' ? claims.email : null;
     const scoped = request as Request & {
       userId?: string;
       currentUser?: UserEntity;
+      role?: EffectiveRole;
     };
     scoped.userId = user.id;
     scoped.currentUser = user;
+    scoped.role = effectiveRole(user.role, email);
     return true;
   }
 }
@@ -94,5 +99,16 @@ export const CurrentUser = createParamDecorator(
       .switchToHttp()
       .getRequest<Request & { userId?: string }>();
     return request.userId!;
+  },
+);
+
+/** Papel efetivo que o guard calculou: o do banco, ou `super_admin` pelo e-mail. */
+export const CurrentRole = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): EffectiveRole => {
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { role?: EffectiveRole }>();
+    if (!request.role) throw new UnauthorizedException('Sem usuário');
+    return request.role;
   },
 );

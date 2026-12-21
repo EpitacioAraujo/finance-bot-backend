@@ -12,6 +12,9 @@ export class ValidationError extends DomainError {}
 /** Id ou referência que não existe no escopo do usuário. */
 export class NotFoundError extends DomainError {}
 
+/** Quem pediu não tem permissão sobre o alvo (admin desativando admin). */
+export class ForbiddenError extends DomainError {}
+
 /** Operação inválida para o estado atual (pagar parcela já paga). */
 export class ConflictError extends DomainError {}
 
