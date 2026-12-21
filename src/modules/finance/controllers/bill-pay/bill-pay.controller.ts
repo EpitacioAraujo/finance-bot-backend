@@ -1,6 +1,10 @@
 import { Body, Controller, Param, Post, UseGuards } from '@nestjs/common';
 import { IsDateString, IsNumber, IsOptional, IsString, Min } from 'class-validator';
-import { CurrentUser, CurrentUserGuard } from '@/shared/current-user';
+import { AuthGuard } from '@/modules/users/auth.guard';
+import {
+  CurrentNotebook,
+  CurrentNotebookGuard,
+} from '@/modules/finance/current-notebook';
 import {
   BillPayUseCase,
 } from '@/modules/finance/use-cases/bill-pay/bill-pay.use-case';
@@ -14,16 +18,16 @@ export class BillPayBodyDto {
 }
 
 @Controller('bills')
-@UseGuards(CurrentUserGuard)
+@UseGuards(AuthGuard, CurrentNotebookGuard)
 export class BillPayController {
   constructor(private readonly useCase: BillPayUseCase) {}
 
   @Post(':id/pay')
   async exec(
-    @CurrentUser() userId: string,
+    @CurrentNotebook() notebookId: string,
     @Param('id') billId: string,
     @Body() body: BillPayBodyDto,
   ): Promise<TransactionCreateUseCaseOutput> {
-    return this.useCase.exec({ userId, billId, ...body });
+    return this.useCase.exec({ notebookId, billId, ...body });
   }
 }

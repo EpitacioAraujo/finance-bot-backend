@@ -10,7 +10,7 @@ export class TagListService {
     private readonly repo: Repository<TagEntity>,
   ) {}
 
-  async exec({ userId }: { userId: string }): Promise<TagEntity[]> {
-    return this.repo.find({ where: { userId }, order: { description: 'ASC' } });
+  async exec({ notebookId }: { notebookId: string }): Promise<TagEntity[]> {
+    return this.repo.find({ where: { notebookId }, order: { description: 'ASC' } });
   }
 }

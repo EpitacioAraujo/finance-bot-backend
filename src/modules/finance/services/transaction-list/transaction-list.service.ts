@@ -8,7 +8,7 @@ import {
 import { TransactionTrancheEntity } from '@/modules/finance/entities/transaction-tranche.entity';
 
 export interface TransactionListInput {
-  userId: string;
+  notebookId: string;
   from?: string;
   to?: string;
   type?: TransactionType;
@@ -49,7 +49,7 @@ export class TransactionListService {
   async exec(input: TransactionListInput): Promise<TransactionListResult> {
     const [items, total] = await this.repo.findAndCount({
       where: {
-        userId: input.userId,
+        notebookId: input.notebookId,
         // ponytail: sentinela em vez de 3 operadores condicionais; a web lista
         // sem janela, o agente sempre manda as duas pontas.
         date: Between(input.from ?? '0001-01-01', input.to ?? '9999-12-31'),

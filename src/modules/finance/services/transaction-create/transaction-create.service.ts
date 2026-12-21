@@ -10,7 +10,7 @@ import { TagEntity } from '@/modules/finance/entities/tag.entity';
 import { ValidationError } from '@/shared/errors';
 
 export interface TransactionCreateInput {
-  userId: string;
+  notebookId: string;
   description: string;
   amount: number;
   type: TransactionType;
@@ -46,7 +46,7 @@ export class TransactionCreateService {
     return repo.save(
       repo.create({
         id: ulid(),
-        userId: input.userId,
+        notebookId: input.notebookId,
         description: input.description.trim(),
         amount: input.amount,
         type: input.type,

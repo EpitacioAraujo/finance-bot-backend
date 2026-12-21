@@ -9,7 +9,7 @@ import { applyPaymentMethodKind } from '@/modules/finance/rules';
 import { NotFoundError } from '@/shared/errors';
 
 export interface PaymentMethodUpdateInput {
-  userId: string;
+  notebookId: string;
   id: string;
   description?: string;
   kind?: PaymentMethodKind;
@@ -27,11 +27,11 @@ export class PaymentMethodUpdateService {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     id,
     ...fields
   }: PaymentMethodUpdateInput): Promise<PaymentMethodEntity> {
-    const method = await this.repo.findOne({ where: { id, userId } });
+    const method = await this.repo.findOne({ where: { id, notebookId } });
     if (!method) throw new NotFoundError('Forma de pagamento não encontrada');
 
     Object.assign(method, fields);

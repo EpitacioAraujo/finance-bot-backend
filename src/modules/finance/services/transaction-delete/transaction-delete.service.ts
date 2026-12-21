@@ -14,10 +14,10 @@ export class TransactionDeleteService {
     private readonly tranches: Repository<TransactionTrancheEntity>,
   ) {}
 
-  async exec({ userId, ids }: { userId: string; ids: string[] }): Promise<void> {
+  async exec({ notebookId, ids }: { notebookId: string; ids: string[] }): Promise<void> {
     // Só falha quando nada existe: em lote, o que já sumiu no meio do caminho
     // não impede de apagar o resto.
-    const result = await this.repo.softDelete({ id: In(ids), userId });
+    const result = await this.repo.softDelete({ id: In(ids), notebookId });
     if (!result.affected) throw new NotFoundError('Lançamento não encontrado');
 
     // A tranche é somada na fatura pelo `deleted_at` dela mesma: deixar para

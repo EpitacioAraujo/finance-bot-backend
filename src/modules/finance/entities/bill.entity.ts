@@ -1,7 +1,7 @@
 import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 import { BaseEntity } from '@/shared/entities/base.entity';
 import { decimalTransformer } from '@/shared/decimal.transformer';
-import { UserEntity } from './user.entity';
+import { NotebookEntity } from './notebook.entity';
 import { PaymentMethodEntity } from './payment-method.entity';
 import { TagEntity } from './tag.entity';
 import { TransactionType } from './transaction.entity';
@@ -23,11 +23,11 @@ export const BILL_FREQUENCIES: readonly BillFrequency[] = [
 @Entity('bills')
 export class BillEntity extends BaseEntity {
   @Column('varchar', { length: 26 })
-  userId!: string;
+  notebookId!: string;
 
-  @ManyToOne(() => UserEntity)
-  @JoinColumn({ name: 'user_id' })
-  user?: UserEntity;
+  @ManyToOne(() => NotebookEntity)
+  @JoinColumn({ name: 'notebook_id' })
+  notebook?: NotebookEntity;
 
   @Column('text')
   description!: string;

@@ -10,7 +10,7 @@ export interface ReportRows {
 }
 
 interface Input {
-  userId: string;
+  notebookId: string;
   from: string;
   to: string;
   groupBy: 'tag' | 'payment_method' | 'none';
@@ -29,7 +29,7 @@ export class ReportRepository {
     private readonly repo: Repository<TransactionTrancheEntity>,
   ) {}
 
-  async exec({ userId, from, to, groupBy, type }: Input): Promise<ReportRows> {
+  async exec({ notebookId, from, to, groupBy, type }: Input): Promise<ReportRows> {
     // Duas queries precisam da mesma base e da mesma janela, pelo mês da compra.
     // A soma das tranches é o total da compra, então dá o mesmo que
     // `transactions.amount`.
@@ -37,7 +37,7 @@ export class ReportRepository {
       this.repo
         .createQueryBuilder('tr')
         .innerJoin('transactions', 't', 't.id = tr.transaction_id')
-        .where('t.user_id = :userId', { userId })
+        .where('t.notebook_id = :notebookId', { notebookId })
         .andWhere('t.deleted_at IS NULL')
         .andWhere('t.date BETWEEN :from AND :to', { from, to });
 

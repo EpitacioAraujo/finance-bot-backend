@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { UserEntity } from '@/modules/finance/entities/user.entity';
+import { UserEntity } from '@/modules/users/entities/user.entity';
 import { PaymentMethodListService } from '@/modules/finance/services/payment-method-list/payment-method-list.service';
 import { TagListService } from '@/modules/finance/services/tag-list/tag-list.service';
 import { ConversationHistoryService } from '@/modules/ai/services/conversation-history/conversation-history.service';
@@ -54,14 +54,17 @@ export class AgentReplyUseCase {
 
   async exec({
     user,
+    notebookId,
     incoming,
   }: {
     user: UserEntity;
+    /** Onde escrever. Quem chama resolve, porque cada canal resolve diferente. */
+    notebookId: string;
     incoming: string[];
   }): Promise<{ reply: string }> {
     const [paymentMethods, tags, history] = await Promise.all([
-      this.paymentMethodList.exec({ userId: user.id }),
-      this.tagList.exec({ userId: user.id }),
+      this.paymentMethodList.exec({ notebookId }),
+      this.tagList.exec({ notebookId }),
       this.history.exec({ userId: user.id, limit: HISTORY_LIMIT }),
     ]);
 
@@ -95,7 +98,7 @@ export class AgentReplyUseCase {
       // decide. Sem teto isso vira laço.
       if (plan.queries.length > 0) {
         const results = await this.actionRunner.exec({
-          userId: user.id,
+          notebookId,
           items: plan.queries,
           expect: 'query',
           knownIds,
@@ -108,7 +111,7 @@ export class AgentReplyUseCase {
 
       if (plan.actions.length > 0) {
         const results = await this.actionRunner.exec({
-          userId: user.id,
+          notebookId,
           items: plan.actions,
           expect: 'command',
           knownIds,

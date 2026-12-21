@@ -11,7 +11,11 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { CurrentUser, CurrentUserGuard } from '@/shared/current-user';
+import { AuthGuard } from '@/modules/users/auth.guard';
+import {
+  CurrentNotebook,
+  CurrentNotebookGuard,
+} from '@/modules/finance/current-notebook';
 import { BillCreateService } from '@/modules/finance/services/bill-create/bill-create.service';
 import {
   BILL_FREQUENCIES,
@@ -34,16 +38,16 @@ export class BillCreateBodyDto {
 }
 
 @Controller('bills')
-@UseGuards(CurrentUserGuard)
+@UseGuards(AuthGuard, CurrentNotebookGuard)
 export class BillCreateController {
   constructor(private readonly service: BillCreateService) {}
 
   @Post()
   @HttpCode(201)
   async exec(
-    @CurrentUser() userId: string,
+    @CurrentNotebook() notebookId: string,
     @Body() body: BillCreateBodyDto,
   ): Promise<BillEntity> {
-    return this.service.exec({ userId, ...body });
+    return this.service.exec({ notebookId, ...body });
   }
 }

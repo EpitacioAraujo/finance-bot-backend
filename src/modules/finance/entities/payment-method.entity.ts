@@ -1,6 +1,6 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { BaseEntity } from '@/shared/entities/base.entity';
-import { UserEntity } from './user.entity';
+import { NotebookEntity } from './notebook.entity';
 
 export type PaymentMethodKind =
   | 'cash'
@@ -18,14 +18,16 @@ export const PAYMENT_METHOD_KINDS: readonly PaymentMethodKind[] = [
 ];
 
 @Entity('payment_methods')
-@Index(['userId', 'description'], { unique: true })
+@Index('IDX_payment_methods_notebook_description', ['notebookId', 'description'], {
+  unique: true,
+})
 export class PaymentMethodEntity extends BaseEntity {
   @Column('varchar', { length: 26 })
-  userId!: string;
+  notebookId!: string;
 
-  @ManyToOne(() => UserEntity)
-  @JoinColumn({ name: 'user_id' })
-  user?: UserEntity;
+  @ManyToOne(() => NotebookEntity)
+  @JoinColumn({ name: 'notebook_id' })
+  notebook?: NotebookEntity;
 
   @Column('text')
   description!: string;

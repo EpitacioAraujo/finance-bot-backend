@@ -6,7 +6,7 @@ import { AmbiguousError, NotFoundError } from '@/shared/errors';
 import { matchByDescription } from '@/shared/text-match';
 
 interface Input {
-  userId: string;
+  notebookId: string;
   /** O agente manda nomes. */
   texts?: string[];
   /** A web manda ids. */
@@ -21,9 +21,9 @@ export class TagResolveService {
     private readonly repo: Repository<TagEntity>,
   ) {}
 
-  async exec({ userId, texts = [], ids = [] }: Input): Promise<TagEntity[]> {
+  async exec({ notebookId, texts = [], ids = [] }: Input): Promise<TagEntity[]> {
     if (ids.length > 0) {
-      const found = await this.repo.find({ where: { userId, id: In(ids) } });
+      const found = await this.repo.find({ where: { notebookId, id: In(ids) } });
       if (found.length !== new Set(ids).size) {
         throw new NotFoundError('Tag não encontrada');
       }
@@ -32,7 +32,7 @@ export class TagResolveService {
 
     if (texts.length === 0) return [];
 
-    const all = await this.repo.find({ where: { userId } });
+    const all = await this.repo.find({ where: { notebookId } });
     const resolved: TagEntity[] = [];
 
     for (const text of texts) {

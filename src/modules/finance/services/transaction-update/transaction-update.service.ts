@@ -6,7 +6,7 @@ import { TagEntity } from '@/modules/finance/entities/tag.entity';
 import { NotFoundError, ValidationError } from '@/shared/errors';
 
 export interface TransactionUpdateInput {
-  userId: string;
+  notebookId: string;
   id: string;
   description?: string;
   amount?: number;
@@ -26,7 +26,7 @@ export class TransactionUpdateService {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     id,
     tagIds,
     manager,
@@ -35,7 +35,7 @@ export class TransactionUpdateService {
     const repo = manager?.getRepository(TransactionEntity) ?? this.repo;
 
     const transaction = await repo.findOne({
-      where: { id, userId },
+      where: { id, notebookId },
       relations: { tags: true },
     });
     if (!transaction) throw new NotFoundError('Lançamento não encontrado');

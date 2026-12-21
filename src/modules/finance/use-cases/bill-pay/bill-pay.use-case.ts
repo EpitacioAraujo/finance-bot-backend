@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BillEntity } from '@/modules/finance/entities/bill.entity';
-import { UserEntity } from '@/modules/finance/entities/user.entity';
+import { NotebookEntity } from '@/modules/finance/entities/notebook.entity';
 import { BillListService } from '@/modules/finance/services/bill-list/bill-list.service';
 import {
   TransactionCreateUseCase,
@@ -12,7 +12,7 @@ import { ConflictError, NotFoundError } from '@/shared/errors';
 import { addDays, isoToday, parseIso } from '@/shared/date';
 
 export interface BillPayInput {
-  userId: string;
+  notebookId: string;
   billId: string;
   amount?: number;
   date?: string;
@@ -31,24 +31,24 @@ export class BillPayUseCase {
   constructor(
     @InjectRepository(BillEntity)
     private readonly bills: Repository<BillEntity>,
-    @InjectRepository(UserEntity)
-    private readonly users: Repository<UserEntity>,
+    @InjectRepository(NotebookEntity)
+    private readonly notebooks: Repository<NotebookEntity>,
     private readonly billList: BillListService,
     private readonly transactionCreate: TransactionCreateUseCase,
   ) {}
 
   async exec(input: BillPayInput): Promise<TransactionCreateUseCaseOutput> {
-    const user = await this.users.findOne({
-      where: { id: input.userId, active: true },
+    const notebook = await this.notebooks.findOne({
+      where: { id: input.notebookId },
     });
-    if (!user) throw new NotFoundError('Usuário não encontrado');
+    if (!notebook) throw new NotFoundError('Caderno não encontrado');
 
     const bill = await this.bills.findOne({
-      where: { id: input.billId, userId: input.userId },
+      where: { id: input.billId, notebookId: input.notebookId },
     });
     if (!bill) throw new NotFoundError('Conta não encontrada');
 
-    const date = input.date ?? isoToday(user.timezone);
+    const date = input.date ?? isoToday(notebook.timezone);
 
     // A tela diz qual ocorrência está pagando. Pelo WhatsApp não vem nada, e aí
     // vale a ocorrência mais próxima da data do pagamento.
@@ -56,7 +56,7 @@ export class BillPayUseCase {
       ? { from: input.occurrenceDate, to: input.occurrenceDate }
       : { from: addDays(date, -20), to: addDays(date, 20) };
 
-    const nearby = await this.billList.exec({ userId: input.userId, ...window });
+    const nearby = await this.billList.exec({ notebookId: input.notebookId, ...window });
     const candidates = nearby.items.filter((view) => view.id === bill.id);
 
     const occurrence = input.occurrenceDate
@@ -80,7 +80,7 @@ export class BillPayUseCase {
     }
 
     return this.transactionCreate.exec({
-      userId: input.userId,
+      notebookId: input.notebookId,
       description: bill.description,
       amount: input.amount ?? bill.predictedAmount,
       type: bill.type,

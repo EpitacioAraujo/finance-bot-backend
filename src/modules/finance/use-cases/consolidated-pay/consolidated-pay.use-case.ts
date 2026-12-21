@@ -27,15 +27,15 @@ export class ConsolidatedPayUseCase {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     cycleId,
     paidAt,
   }: {
-    userId: string;
+    notebookId: string;
     cycleId: string;
     paidAt?: Date;
   }): Promise<PaymentMethodCycleEntity> {
-    const cycle = await this.cycleGet.exec({ userId, cycleId });
+    const cycle = await this.cycleGet.exec({ notebookId, cycleId });
     // Antes de pagar as contas: depois, o ConflictError do service chegaria com
     // as transações já criadas.
     if (cycle.closedAt) {
@@ -45,7 +45,7 @@ export class ConsolidatedPayUseCase {
     }
 
     const bills = await this.billList.exec({
-      userId,
+      notebookId,
       from: cycle.startDate,
       to: cycle.endDate,
       type: TransactionType.Expense,
@@ -55,7 +55,7 @@ export class ConsolidatedPayUseCase {
     for (const bill of bills.items) {
       if (bill.paymentMethod.id !== cycle.paymentMethodId) continue;
       await this.billPay.exec({
-        userId,
+        notebookId,
         billId: bill.id,
         occurrenceDate: bill.occurrenceDate,
         amount: bill.predictedAmount,
@@ -63,6 +63,6 @@ export class ConsolidatedPayUseCase {
       });
     }
 
-    return this.consolidatedPay.exec({ userId, cycleId, paidAt });
+    return this.consolidatedPay.exec({ notebookId, cycleId, paidAt });
   }
 }

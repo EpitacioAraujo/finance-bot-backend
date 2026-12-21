@@ -1,6 +1,10 @@
 import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
-import { CurrentUser, CurrentUserGuard } from '@/shared/current-user';
+import { AuthGuard } from '@/modules/users/auth.guard';
+import {
+  CurrentNotebook,
+  CurrentNotebookGuard,
+} from '@/modules/finance/current-notebook';
 import { PaymentMethodCreateService } from '@/modules/finance/services/payment-method-create/payment-method-create.service';
 import {
   PAYMENT_METHOD_KINDS,
@@ -17,16 +21,16 @@ export class PaymentMethodCreateBodyDto {
 }
 
 @Controller('payment-methods')
-@UseGuards(CurrentUserGuard)
+@UseGuards(AuthGuard, CurrentNotebookGuard)
 export class PaymentMethodCreateController {
   constructor(private readonly service: PaymentMethodCreateService) {}
 
   @Post()
   @HttpCode(201)
   async exec(
-    @CurrentUser() userId: string,
+    @CurrentNotebook() notebookId: string,
     @Body() body: PaymentMethodCreateBodyDto,
   ): Promise<PaymentMethodEntity> {
-    return this.service.exec({ userId, ...body });
+    return this.service.exec({ notebookId, ...body });
   }
 }

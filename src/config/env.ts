@@ -30,6 +30,10 @@ export const env = {
     password: optional('DB_PASSWORD', 'root'),
     database: optional('DB_DATABASE', 'finance'),
   },
+  /** Frontend API URL do Clerk: é o `iss` do token e onde ficam as chaves. */
+  auth: {
+    issuer: required('AUTH_ISSUER'),
+  },
   redis: {
     host: optional('REDIS_HOST', 'localhost'),
     port: number('REDIS_PORT', 6379),

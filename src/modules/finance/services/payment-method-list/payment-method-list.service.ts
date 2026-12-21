@@ -11,14 +11,14 @@ export class PaymentMethodListService {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     activeOnly,
   }: {
-    userId: string;
+    notebookId: string;
     activeOnly?: boolean;
   }): Promise<PaymentMethodEntity[]> {
     return this.repo.find({
-      where: { userId, ...(activeOnly === false ? {} : { active: true }) },
+      where: { notebookId, ...(activeOnly === false ? {} : { active: true }) },
       order: { description: 'ASC' },
     });
   }

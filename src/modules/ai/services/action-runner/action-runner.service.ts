@@ -42,7 +42,7 @@ export interface ActionResult {
 }
 
 interface Input {
-  userId: string;
+  notebookId: string;
   items: PlanItem[];
   expect: 'query' | 'command';
   /** Ids que apareceram numa leitura desta rodada. */
@@ -52,12 +52,12 @@ interface Input {
 const MAX_ITEMS = 10;
 
 type Handler = (
-  userId: string,
+  notebookId: string,
   params: Record<string, unknown>,
 ) => Promise<unknown>;
 
 /**
- * A fronteira de segurança. O agente propõe; quem executa é isto, com o userId
+ * A fronteira de segurança. O agente propõe; quem executa é isto, com o notebookId
  * que nós injetamos. Ele nunca toca o banco e nunca escolhe o escopo.
  */
 @Injectable()
@@ -86,14 +86,14 @@ export class ActionRunnerService {
     private readonly billPay: BillPayUseCase,
   ) {
     this.handlers = {
-      list_payment_methods: (userId) => this.paymentMethodList.exec({ userId }),
-      list_tags: (userId) => this.tagList.exec({ userId }),
-      list_transactions: async (userId, p) => {
+      list_payment_methods: (notebookId) => this.paymentMethodList.exec({ notebookId }),
+      list_tags: (notebookId) => this.tagList.exec({ notebookId }),
+      list_transactions: async (notebookId, p) => {
         const [tag] = p.tag
-          ? await this.tagResolve.exec({ userId, texts: [p.tag as string] })
+          ? await this.tagResolve.exec({ notebookId, texts: [p.tag as string] })
           : [];
         return this.transactionList.exec({
-          userId,
+          notebookId,
           from: p.from as string,
           to: p.to as string,
           type: p.type as TransactionType | undefined,
@@ -101,36 +101,36 @@ export class ActionRunnerService {
           limit: (p.limit as number | undefined) ?? 50,
         });
       },
-      list_bills: (userId, p) =>
+      list_bills: (notebookId, p) =>
         this.billList.exec({
-          userId,
+          notebookId,
           from: p.from as string,
           to: p.to as string,
           status: p.status as 'paid' | 'pending' | undefined,
         }),
-      list_tranches: (userId, p) =>
+      list_tranches: (notebookId, p) =>
         this.trancheList.exec({
-          userId,
+          notebookId,
           transactionId: p.transactionId as string,
         }),
-      get_report: (userId, p) =>
+      get_report: (notebookId, p) =>
         this.report.exec({
-          userId,
+          notebookId,
           from: p.from as string,
           to: p.to as string,
           groupBy: p.groupBy as 'tag' | 'payment_method' | 'none',
           type: p.type as TransactionType | undefined,
         }),
-      list_consolidated: (userId, p) =>
+      list_consolidated: (notebookId, p) =>
         this.consolidatedList.exec({
-          userId,
+          notebookId,
           from: p.from as string,
           to: p.to as string,
         }),
 
-      create_transaction: (userId, p) =>
+      create_transaction: (notebookId, p) =>
         this.transactionCreate.exec({
-          userId,
+          notebookId,
           description: p.description as string,
           amount: p.amount as number,
           type: p.type as TransactionType,
@@ -139,19 +139,19 @@ export class ActionRunnerService {
           tags: p.tags as string[] | undefined,
           installments: p.installments as number | undefined,
         }),
-      update_transaction: (userId, p) =>
+      update_transaction: (notebookId, p) =>
         this.transactionUpdate.exec({
-          userId,
+          notebookId,
           id: p.id as string,
           description: p.description as string | undefined,
           amount: p.amount as number | undefined,
           date: p.date as string | undefined,
         }),
-      delete_transaction: (userId, p) =>
-        this.transactionDelete.exec({ userId, ids: [p.id as string] }),
-      pay_tranche: async (userId, p) => {
+      delete_transaction: (notebookId, p) =>
+        this.transactionDelete.exec({ notebookId, ids: [p.id as string] }),
+      pay_tranche: async (notebookId, p) => {
         const tranches = await this.trancheList.exec({
-          userId,
+          notebookId,
           transactionId: p.transactionId as string,
         });
         const target = p.number
@@ -159,39 +159,39 @@ export class ActionRunnerService {
           : tranches.find((tranche) => !tranche.paidAt);
         if (!target)
           throw new ValidationError('Não achei essa parcela em aberto');
-        return this.tranchePay.exec({ userId, trancheId: target.id });
+        return this.tranchePay.exec({ notebookId, trancheId: target.id });
       },
-      pay_bill: (userId, p) =>
+      pay_bill: (notebookId, p) =>
         this.billPay.exec({
-          userId,
+          notebookId,
           billId: p.billId as string,
           amount: p.amount as number | undefined,
           date: p.date as string | undefined,
           paymentMethod: p.paymentMethod as string | undefined,
         }),
-      pay_consolidated: (userId, p) =>
-        this.consolidatedPay.exec({ userId, cycleId: p.cycleId as string }),
-      create_payment_method: (userId, p) =>
+      pay_consolidated: (notebookId, p) =>
+        this.consolidatedPay.exec({ notebookId, cycleId: p.cycleId as string }),
+      create_payment_method: (notebookId, p) =>
         this.paymentMethodCreate.exec({
-          userId,
+          notebookId,
           description: p.description as string,
           kind: p.kind as 'cash' | 'debit' | 'credit' | 'pix' | 'transfer',
           closingDay: p.closingDay as number | undefined,
           dueDay: p.dueDay as number | undefined,
         }),
-      create_tag: (userId, p) =>
-        this.tagCreate.exec({ userId, description: p.description as string }),
-      create_bill: async (userId, p) => {
+      create_tag: (notebookId, p) =>
+        this.tagCreate.exec({ notebookId, description: p.description as string }),
+      create_bill: async (notebookId, p) => {
         const method = await this.paymentMethodResolve.exec({
-          userId,
+          notebookId,
           text: p.paymentMethod as string,
         });
         const [tag] = p.tag
-          ? await this.tagResolve.exec({ userId, texts: [p.tag as string] })
+          ? await this.tagResolve.exec({ notebookId, texts: [p.tag as string] })
           : [];
         // O agente só cadastra conta a pagar; receber ainda não está no catálogo.
         return this.billCreate.exec({
-          userId,
+          notebookId,
           type: TransactionType.Expense,
           description: p.description as string,
           predictedAmount: p.predictedAmount as number,
@@ -206,7 +206,7 @@ export class ActionRunnerService {
   }
 
   async exec({
-    userId,
+    notebookId,
     items,
     expect,
     knownIds,
@@ -264,7 +264,7 @@ export class ActionRunnerService {
         results.push({
           action,
           ok: true,
-          data: await this.handlers[action](userId, params),
+          data: await this.handlers[action](notebookId, params),
         });
       } catch (error) {
         // Erro de domínio volta ao agente como resultado: é assim que ele

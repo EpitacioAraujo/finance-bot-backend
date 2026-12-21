@@ -1,18 +1,22 @@
 import { Controller, Param, Post, UseGuards } from '@nestjs/common';
-import { CurrentUser, CurrentUserGuard } from '@/shared/current-user';
+import { AuthGuard } from '@/modules/users/auth.guard';
+import {
+  CurrentNotebook,
+  CurrentNotebookGuard,
+} from '@/modules/finance/current-notebook';
 import { ConsolidatedPayUseCase } from '@/modules/finance/use-cases/consolidated-pay/consolidated-pay.use-case';
 import { PaymentMethodCycleEntity } from '@/modules/finance/entities/payment-method-cycle.entity';
 
 @Controller('consolidated')
-@UseGuards(CurrentUserGuard)
+@UseGuards(AuthGuard, CurrentNotebookGuard)
 export class ConsolidatedPayController {
   constructor(private readonly useCase: ConsolidatedPayUseCase) {}
 
   @Post(':cycleId/pay')
   async exec(
-    @CurrentUser() userId: string,
+    @CurrentNotebook() notebookId: string,
     @Param('cycleId') cycleId: string,
   ): Promise<PaymentMethodCycleEntity> {
-    return this.useCase.exec({ userId, cycleId });
+    return this.useCase.exec({ notebookId, cycleId });
   }
 }

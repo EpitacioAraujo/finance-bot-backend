@@ -12,7 +12,11 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
-import { CurrentUser, CurrentUserGuard } from '@/shared/current-user';
+import { AuthGuard } from '@/modules/users/auth.guard';
+import {
+  CurrentNotebook,
+  CurrentNotebookGuard,
+} from '@/modules/finance/current-notebook';
 import { TransactionType } from '@/modules/finance/entities/transaction.entity';
 import {
   TransactionCreateUseCase,
@@ -33,16 +37,16 @@ export class TransactionCreateBodyDto {
 }
 
 @Controller('transactions')
-@UseGuards(CurrentUserGuard)
+@UseGuards(AuthGuard, CurrentNotebookGuard)
 export class TransactionCreateController {
   constructor(private readonly useCase: TransactionCreateUseCase) {}
 
   @Post()
   @HttpCode(201)
   async exec(
-    @CurrentUser() userId: string,
+    @CurrentNotebook() notebookId: string,
     @Body() body: TransactionCreateBodyDto,
   ): Promise<TransactionCreateUseCaseOutput> {
-    return this.useCase.exec({ userId, ...body });
+    return this.useCase.exec({ notebookId, ...body });
   }
 }

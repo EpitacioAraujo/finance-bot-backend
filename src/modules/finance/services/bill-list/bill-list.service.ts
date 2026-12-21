@@ -43,7 +43,7 @@ export interface BillListResult {
 }
 
 export interface BillListInput {
-  userId: string;
+  notebookId: string;
   from: string;
   to: string;
   status?: 'paid' | 'pending';
@@ -102,9 +102,9 @@ export class BillListService {
     private readonly transactions: Repository<TransactionEntity>,
   ) {}
 
-  async exec({ userId, from, to, status, type }: BillListInput): Promise<BillListResult> {
+  async exec({ notebookId, from, to, status, type }: BillListInput): Promise<BillListResult> {
     const bills = await this.bills.find({
-      where: { userId, active: true, ...(type && { type }) },
+      where: { notebookId, active: true, ...(type && { type }) },
       relations: { paymentMethod: true, tag: true },
     });
     if (bills.length === 0) {
@@ -117,7 +117,7 @@ export class BillListService {
     // O pagamento diz qual ocorrência quitou (`billOccurrenceDate`), então não
     // há palpite por proximidade: quem pagou setembro não paga outubro junto.
     const payments = await this.transactions.find({
-      where: { userId, billId: In(bills.map((bill) => bill.id)) },
+      where: { notebookId, billId: In(bills.map((bill) => bill.id)) },
     });
 
     const views: BillView[] = [];

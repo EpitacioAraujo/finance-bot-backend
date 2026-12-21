@@ -8,7 +8,7 @@ import {
   RawMessageEntity,
   RawMessageType,
 } from '@/modules/whatsapp/entities/raw-message.entity';
-import { UserResolveService } from '@/modules/finance/services/user-resolve/user-resolve.service';
+import { UserResolveService } from '@/modules/users/services/user-resolve/user-resolve.service';
 import { InboundJob, QUEUE_INBOUND } from '@/shared/queues';
 
 interface WebhookMessage {

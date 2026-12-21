@@ -9,7 +9,7 @@ import { applyBillSchedule } from '@/modules/finance/rules';
 import { NotFoundError } from '@/shared/errors';
 
 export interface BillUpdateInput {
-  userId: string;
+  notebookId: string;
   id: string;
   description?: string;
   predictedAmount?: number;
@@ -29,8 +29,8 @@ export class BillUpdateService {
     private readonly repo: Repository<BillEntity>,
   ) {}
 
-  async exec({ userId, id, ...fields }: BillUpdateInput): Promise<BillEntity> {
-    const bill = await this.repo.findOne({ where: { id, userId } });
+  async exec({ notebookId, id, ...fields }: BillUpdateInput): Promise<BillEntity> {
+    const bill = await this.repo.findOne({ where: { id, notebookId } });
     if (!bill) throw new NotFoundError('Conta não encontrada');
 
     Object.assign(bill, fields);

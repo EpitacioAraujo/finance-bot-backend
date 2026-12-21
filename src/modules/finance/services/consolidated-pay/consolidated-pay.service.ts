@@ -24,11 +24,11 @@ export class ConsolidatedPayService {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     cycleId,
     paidAt,
   }: {
-    userId: string;
+    notebookId: string;
     cycleId: string;
     paidAt?: Date;
   }): Promise<PaymentMethodCycleEntity> {
@@ -36,7 +36,7 @@ export class ConsolidatedPayService {
     if (!cycle) throw new NotFoundError('Fatura não encontrada');
 
     const owned = await this.methods.findOne({
-      where: { id: cycle.paymentMethodId, userId },
+      where: { id: cycle.paymentMethodId, notebookId },
     });
     if (!owned) throw new NotFoundError('Fatura não encontrada');
 

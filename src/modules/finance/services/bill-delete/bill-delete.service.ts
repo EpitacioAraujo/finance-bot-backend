@@ -11,8 +11,8 @@ export class BillDeleteService {
     private readonly repo: Repository<BillEntity>,
   ) {}
 
-  async exec({ userId, id }: { userId: string; id: string }): Promise<void> {
-    const result = await this.repo.softDelete({ id, userId });
+  async exec({ notebookId, id }: { notebookId: string; id: string }): Promise<void> {
+    const result = await this.repo.softDelete({ id, notebookId });
     if (!result.affected) throw new NotFoundError('Conta não encontrada');
   }
 }

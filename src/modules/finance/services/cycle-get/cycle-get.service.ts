@@ -16,17 +16,17 @@ export class CycleGetService {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     cycleId,
   }: {
-    userId: string;
+    notebookId: string;
     cycleId: string;
   }): Promise<PaymentMethodCycleEntity> {
     const cycle = await this.cycles.findOne({ where: { id: cycleId } });
     if (!cycle) throw new NotFoundError('Fatura não encontrada');
 
     const owned = await this.methods.findOne({
-      where: { id: cycle.paymentMethodId, userId },
+      where: { id: cycle.paymentMethodId, notebookId },
     });
     if (!owned) throw new NotFoundError('Fatura não encontrada');
 

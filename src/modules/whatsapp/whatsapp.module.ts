@@ -3,7 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { BullModule } from '@nestjs/bullmq';
 
 import { RawMessageEntity } from './entities/raw-message.entity';
-import { FinanceModule } from '@/modules/finance/finance.module';
+import { UsersModule } from '@/modules/users/users.module';
 import { QUEUE_INBOUND, QUEUE_INTERPRET } from '@/shared/queues';
 
 import { WebhookVerifyService } from './services/webhook-verify/webhook-verify.service';
@@ -26,7 +26,7 @@ import {
       { name: QUEUE_INBOUND },
       { name: QUEUE_INTERPRET },
     ),
-    FinanceModule,
+    UsersModule,
   ],
   controllers: [WebhookVerifyController, WebhookReceiveController],
   providers: [

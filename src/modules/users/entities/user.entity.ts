@@ -16,4 +16,15 @@ export class UserEntity extends BaseEntity {
 
   @Column('boolean', { default: true })
   active!: boolean;
+
+  /**
+   * O `sub` do token. Null nos usuários que existiam antes do login: o primeiro
+   * acesso casa pelo telefone e preenche aqui.
+   */
+  @Column('varchar', { length: 64, unique: true, nullable: true })
+  authSubject!: string | null;
+
+  /** Id opaco: `users` não conhece a entidade de assinatura. */
+  @Column('varchar', { length: 26, nullable: true })
+  subscriptionId!: string | null;
 }

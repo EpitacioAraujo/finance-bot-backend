@@ -28,7 +28,7 @@ export class ConsolidatedRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
   async exec(input: {
-    userId: string;
+    notebookId: string;
     from: string;
     to: string;
     /** `due`: fatura que vence no período. `cycle`: ciclo que abre nele. */
@@ -55,14 +55,14 @@ export class ConsolidatedRepository {
                ON tr.cycle_id = c.id AND tr.deleted_at IS NULL
         LEFT JOIN transactions t
                ON t.id = tr.transaction_id AND t.deleted_at IS NULL
-       WHERE pm.user_id = $1
+       WHERE pm.notebook_id = $1
          AND pm.deleted_at IS NULL
          AND c.deleted_at IS NULL
          AND ${column} BETWEEN $2 AND $3
        GROUP BY c.id, c.reference_month, c.start_date, c.end_date, c.due_date, c.closed_at, pm.id, pm.description
        ORDER BY c.due_date ASC
       `,
-      [input.userId, input.from, input.to],
+      [input.notebookId, input.from, input.to],
     );
   }
 }

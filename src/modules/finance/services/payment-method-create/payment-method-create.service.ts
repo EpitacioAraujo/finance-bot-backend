@@ -10,7 +10,7 @@ import { applyPaymentMethodKind } from '@/modules/finance/rules';
 import { ConflictError } from '@/shared/errors';
 
 export interface PaymentMethodCreateInput {
-  userId: string;
+  notebookId: string;
   description: string;
   kind: PaymentMethodKind;
   closingDay?: number | null;
@@ -30,7 +30,7 @@ export class PaymentMethodCreateService {
     // Sem isto a duplicata estoura no índice único como erro genérico: o job
     // do agente falha, ninguém responde e a conversa fica presa.
     const existing = await this.repo.findOne({
-      where: { userId: input.userId, description },
+      where: { notebookId: input.notebookId, description },
     });
     if (existing) {
       throw new ConflictError(`A forma de pagamento "${description}" já existe`);
@@ -38,7 +38,7 @@ export class PaymentMethodCreateService {
 
     const method = this.repo.create({
       id: ulid(),
-      userId: input.userId,
+      notebookId: input.notebookId,
       description,
       kind: input.kind,
       closingDay: input.closingDay ?? null,

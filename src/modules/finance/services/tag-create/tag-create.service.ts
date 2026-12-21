@@ -13,22 +13,22 @@ export class TagCreateService {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     description,
   }: {
-    userId: string;
+    notebookId: string;
     description: string;
   }): Promise<TagEntity> {
     const trimmed = description.trim();
     if (!trimmed) throw new ValidationError('A tag não pode ficar vazia');
 
     const existing = await this.repo.findOne({
-      where: { userId, description: trimmed },
+      where: { notebookId, description: trimmed },
     });
     if (existing) throw new ConflictError(`A tag "${trimmed}" já existe`);
 
     return this.repo.save(
-      this.repo.create({ id: ulid(), userId, description: trimmed }),
+      this.repo.create({ id: ulid(), notebookId, description: trimmed }),
     );
   }
 }

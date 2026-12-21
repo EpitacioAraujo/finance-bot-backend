@@ -11,7 +11,7 @@ import { applyBillSchedule } from '@/modules/finance/rules';
 import { ValidationError } from '@/shared/errors';
 
 export interface BillCreateInput {
-  userId: string;
+  notebookId: string;
   description: string;
   type: TransactionType;
   predictedAmount: number;
@@ -38,7 +38,7 @@ export class BillCreateService {
 
     const bill = this.repo.create({
       id: ulid(),
-      userId: input.userId,
+      notebookId: input.notebookId,
       description: input.description.trim(),
       type: input.type,
       predictedAmount: input.predictedAmount,

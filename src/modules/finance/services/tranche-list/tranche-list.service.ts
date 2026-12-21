@@ -15,14 +15,14 @@ export class TrancheListService {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     transactionId,
   }: {
-    userId: string;
+    notebookId: string;
     transactionId: string;
   }): Promise<TransactionTrancheEntity[]> {
     const owned = await this.transactions.findOne({
-      where: { id: transactionId, userId },
+      where: { id: transactionId, notebookId },
     });
     if (!owned) throw new NotFoundError('Lançamento não encontrado');
 

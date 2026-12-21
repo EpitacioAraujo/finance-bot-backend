@@ -16,14 +16,14 @@ export class TransactionGetService {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     id,
   }: {
-    userId: string;
+    notebookId: string;
     id: string;
   }): Promise<TransactionView> {
     const transaction = await this.transactions.findOne({
-      where: { id, userId },
+      where: { id, notebookId },
       relations: { paymentMethod: true, tags: true, tranches: true },
       order: { tranches: { number: 'ASC' } },
     });

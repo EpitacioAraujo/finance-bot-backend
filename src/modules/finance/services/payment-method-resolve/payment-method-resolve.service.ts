@@ -6,7 +6,7 @@ import { AmbiguousError, NotFoundError } from '@/shared/errors';
 import { matchByDescription } from '@/shared/text-match';
 
 interface Input {
-  userId: string;
+  notebookId: string;
   /** O agente manda nome. */
   text?: string;
   /** A web manda id. */
@@ -21,10 +21,10 @@ export class PaymentMethodResolveService {
     private readonly repo: Repository<PaymentMethodEntity>,
   ) {}
 
-  async exec({ userId, text, id }: Input): Promise<PaymentMethodEntity> {
+  async exec({ notebookId, text, id }: Input): Promise<PaymentMethodEntity> {
     if (id) {
       const found = await this.repo.findOne({
-        where: { id, userId, active: true },
+        where: { id, notebookId, active: true },
       });
       if (!found) throw new NotFoundError('Forma de pagamento não encontrada');
       return found;
@@ -32,7 +32,7 @@ export class PaymentMethodResolveService {
 
     // Um usuário tem poucas formas de pagamento — filtrar em memória evita
     // depender da extensão unaccent no Postgres.
-    const all = await this.repo.find({ where: { userId, active: true } });
+    const all = await this.repo.find({ where: { notebookId, active: true } });
     const matches = matchByDescription(all, text ?? '');
 
     if (matches.length === 0) {

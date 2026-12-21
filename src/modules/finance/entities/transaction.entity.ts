@@ -10,7 +10,7 @@ import {
 } from 'typeorm';
 import { BaseEntity } from '@/shared/entities/base.entity';
 import { decimalTransformer } from '@/shared/decimal.transformer';
-import { UserEntity } from './user.entity';
+import { NotebookEntity } from './notebook.entity';
 import { PaymentMethodEntity } from './payment-method.entity';
 import { TagEntity } from './tag.entity';
 import { TransactionTrancheEntity } from './transaction-tranche.entity';
@@ -29,14 +29,14 @@ export const TRANSACTION_TYPES: readonly TransactionType[] =
  * competência; por `tranche.dueDate`, é caixa.
  */
 @Entity('transactions')
-@Index(['userId', 'date'])
+@Index('IDX_transactions_notebook_date', ['notebookId', 'date'])
 export class TransactionEntity extends BaseEntity {
   @Column('varchar', { length: 26 })
-  userId!: string;
+  notebookId!: string;
 
-  @ManyToOne(() => UserEntity)
-  @JoinColumn({ name: 'user_id' })
-  user?: UserEntity;
+  @ManyToOne(() => NotebookEntity)
+  @JoinColumn({ name: 'notebook_id' })
+  notebook?: NotebookEntity;
 
   @Column('text')
   description!: string;

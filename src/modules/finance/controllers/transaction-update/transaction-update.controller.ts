@@ -8,7 +8,11 @@ import {
   IsString,
   Min,
 } from 'class-validator';
-import { CurrentUser, CurrentUserGuard } from '@/shared/current-user';
+import { AuthGuard } from '@/modules/users/auth.guard';
+import {
+  CurrentNotebook,
+  CurrentNotebookGuard,
+} from '@/modules/finance/current-notebook';
 import { TransactionUpdateUseCase } from '@/modules/finance/use-cases/transaction-update/transaction-update.use-case';
 import { TransactionView } from '@/modules/finance/services/transaction-list/transaction-list.service';
 
@@ -22,16 +26,16 @@ export class TransactionUpdateBodyDto {
 }
 
 @Controller('transactions')
-@UseGuards(CurrentUserGuard)
+@UseGuards(AuthGuard, CurrentNotebookGuard)
 export class TransactionUpdateController {
   constructor(private readonly useCase: TransactionUpdateUseCase) {}
 
   @Patch(':id')
   async exec(
-    @CurrentUser() userId: string,
+    @CurrentNotebook() notebookId: string,
     @Param('id') id: string,
     @Body() body: TransactionUpdateBodyDto,
   ): Promise<TransactionView> {
-    return this.useCase.exec({ userId, id, ...body });
+    return this.useCase.exec({ notebookId, id, ...body });
   }
 }

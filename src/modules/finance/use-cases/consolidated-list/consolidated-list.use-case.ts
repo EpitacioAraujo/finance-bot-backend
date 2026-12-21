@@ -34,7 +34,7 @@ export interface ConsolidatedView {
 }
 
 export interface ConsolidatedListInput {
-  userId: string;
+  notebookId: string;
   from: string;
   to: string;
   /** Omitido, a fatura que vence no período. `cycle`: a que abre nele. */
@@ -69,7 +69,7 @@ export class ConsolidatedListUseCase {
     const basis = input.basis ?? 'due';
     const [rows, methods] = await Promise.all([
       this.repository.exec({ ...input, basis }),
-      this.paymentMethodList.exec({ userId: input.userId, activeOnly: false }),
+      this.paymentMethodList.exec({ notebookId: input.notebookId, activeOnly: false }),
     ]);
 
     const views: ConsolidatedView[] = rows.map((row) => ({
@@ -100,7 +100,7 @@ export class ConsolidatedListUseCase {
     const bills = credit.size
       ? (
           await this.billList.exec({
-            userId: input.userId,
+            notebookId: input.notebookId,
             from: addMonths(input.from, -2),
             to: addMonths(input.to, 1),
             type: TransactionType.Expense,

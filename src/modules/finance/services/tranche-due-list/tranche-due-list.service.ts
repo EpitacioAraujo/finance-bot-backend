@@ -35,16 +35,16 @@ export class TrancheDueListService {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     from,
     to,
   }: {
-    userId: string;
+    notebookId: string;
     from: string;
     to: string;
   }): Promise<TrancheDueView[]> {
     const window = Between(from, to);
-    const transaction = { userId };
+    const transaction = { notebookId };
 
     const items = await this.tranches.find({
       // Lista de `where` é OR no TypeORM.

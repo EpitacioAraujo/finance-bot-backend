@@ -3,7 +3,7 @@ import { ReportRepository } from '@/modules/finance/repositories/report/report.r
 import { TransactionType } from '@/modules/finance/entities/transaction.entity';
 
 export interface ReportInput {
-  userId: string;
+  notebookId: string;
   from: string;
   to: string;
   groupBy: 'tag' | 'payment_method' | 'none';

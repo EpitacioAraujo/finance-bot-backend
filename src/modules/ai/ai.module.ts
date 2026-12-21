@@ -4,7 +4,7 @@ import { BullModule } from '@nestjs/bullmq';
 
 import { ConversationMessageEntity } from './entities/conversation-message.entity';
 import { RawMessageEntity } from '@/modules/whatsapp/entities/raw-message.entity';
-import { UserEntity } from '@/modules/finance/entities/user.entity';
+import { UsersModule } from '@/modules/users/users.module';
 import { FinanceModule } from '@/modules/finance/finance.module';
 import { WhatsappModule } from '@/modules/whatsapp/whatsapp.module';
 import { QUEUE_INTERPRET } from '@/shared/queues';
@@ -20,16 +20,12 @@ import { ChatSendUseCase } from './use-cases/chat-send/chat-send.use-case';
 import { InterpretWorker } from './queues/interpret.worker';
 import { ChatSendController } from './controllers/chat-send/chat-send.controller';
 
-/** Importa whatsapp e finance. Nenhum dos dois importa de volta. */
+/** Importa users, whatsapp e finance. Nenhum dos três importa de volta. */
 @Module({
   imports: [
-    // UserEntity é do CurrentUserGuard, que agora roda numa rota daqui.
-    TypeOrmModule.forFeature([
-      ConversationMessageEntity,
-      RawMessageEntity,
-      UserEntity,
-    ]),
+    TypeOrmModule.forFeature([ConversationMessageEntity, RawMessageEntity]),
     BullModule.registerQueue({ name: QUEUE_INTERPRET }),
+    UsersModule,
     FinanceModule,
     WhatsappModule,
   ],

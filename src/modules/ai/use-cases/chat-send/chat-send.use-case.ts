@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { UserEntity } from '@/modules/finance/entities/user.entity';
+import { UserEntity } from '@/modules/users/entities/user.entity';
 import { TranscribeService } from '@/modules/whatsapp/services/transcribe/transcribe.service';
 import { SpeakService } from '@/modules/ai/services/speak/speak.service';
 import { AgentReplyUseCase } from '@/modules/ai/use-cases/agent-reply/agent-reply.use-case';
@@ -30,9 +30,11 @@ export class ChatSendUseCase {
 
   async exec({
     user,
+    notebookId,
     audio,
   }: {
     user: UserEntity;
+    notebookId: string;
     audio: Buffer;
   }): Promise<ChatSendOutput> {
     // O Buffer do multer é uma fatia de um pool compartilhado do Node; a cópia
@@ -46,6 +48,7 @@ export class ChatSendUseCase {
 
     const { reply } = await this.agentReply.exec({
       user,
+      notebookId,
       incoming: [transcript],
     });
 

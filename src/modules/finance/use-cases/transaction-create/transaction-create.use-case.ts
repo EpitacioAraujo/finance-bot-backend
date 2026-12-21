@@ -6,7 +6,7 @@ import {
   TransactionType,
 } from '@/modules/finance/entities/transaction.entity';
 import { TransactionTrancheEntity } from '@/modules/finance/entities/transaction-tranche.entity';
-import { UserEntity } from '@/modules/finance/entities/user.entity';
+import { NotebookEntity } from '@/modules/finance/entities/notebook.entity';
 import { PaymentMethodResolveService } from '@/modules/finance/services/payment-method-resolve/payment-method-resolve.service';
 import { TagResolveService } from '@/modules/finance/services/tag-resolve/tag-resolve.service';
 import { TransactionCreateService } from '@/modules/finance/services/transaction-create/transaction-create.service';
@@ -15,7 +15,7 @@ import { NotFoundError } from '@/shared/errors';
 import { isoToday } from '@/shared/date';
 
 export interface TransactionCreateUseCaseInput {
-  userId: string;
+  notebookId: string;
   description: string;
   amount: number;
   type: TransactionType;
@@ -42,8 +42,8 @@ export type TransactionCreateUseCaseOutput = TransactionEntity & {
 export class TransactionCreateUseCase {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
-    @InjectRepository(UserEntity)
-    private readonly users: Repository<UserEntity>,
+    @InjectRepository(NotebookEntity)
+    private readonly notebooks: Repository<NotebookEntity>,
     private readonly paymentMethodResolve: PaymentMethodResolveService,
     private readonly tagResolve: TagResolveService,
     private readonly transactionCreate: TransactionCreateService,
@@ -53,27 +53,27 @@ export class TransactionCreateUseCase {
   async exec(
     input: TransactionCreateUseCaseInput,
   ): Promise<TransactionCreateUseCaseOutput> {
-    const user = await this.users.findOne({
-      where: { id: input.userId, active: true },
+    const notebook = await this.notebooks.findOne({
+      where: { id: input.notebookId },
     });
-    if (!user) throw new NotFoundError('Usuário não encontrado');
+    if (!notebook) throw new NotFoundError('Caderno não encontrado');
 
     const method = await this.paymentMethodResolve.exec({
-      userId: input.userId,
+      notebookId: input.notebookId,
       text: input.paymentMethod,
       id: input.paymentMethodId,
     });
     const tags = await this.tagResolve.exec({
-      userId: input.userId,
+      notebookId: input.notebookId,
       texts: input.tags,
       ids: input.tagIds,
     });
 
-    const date = input.date ?? isoToday(user.timezone);
+    const date = input.date ?? isoToday(notebook.timezone);
 
     return this.dataSource.transaction(async (manager) => {
       const transaction = await this.transactionCreate.exec({
-        userId: input.userId,
+        notebookId: input.notebookId,
         description: input.description,
         amount: input.amount,
         type: input.type,

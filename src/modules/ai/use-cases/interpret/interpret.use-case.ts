@@ -4,7 +4,8 @@ import Redis from 'ioredis';
 import { In, Repository } from 'typeorm';
 import { RawMessageEntity } from '@/modules/whatsapp/entities/raw-message.entity';
 import { WhatsappSendService } from '@/modules/whatsapp/services/whatsapp-send/whatsapp-send.service';
-import { UserResolveService } from '@/modules/finance/services/user-resolve/user-resolve.service';
+import { UserResolveService } from '@/modules/users/services/user-resolve/user-resolve.service';
+import { NotebookResolveService } from '@/modules/finance/services/notebook-resolve/notebook-resolve.service';
 import { AgentReplyUseCase } from '@/modules/ai/use-cases/agent-reply/agent-reply.use-case';
 import { REDIS } from '@/config/redis.module';
 
@@ -22,6 +23,7 @@ export class InterpretUseCase {
     private readonly rawMessages: Repository<RawMessageEntity>,
     @Inject(REDIS) private readonly redis: Redis,
     private readonly userResolve: UserResolveService,
+    private readonly notebookResolve: NotebookResolveService,
     private readonly agentReply: AgentReplyUseCase,
     private readonly send: WhatsappSendService,
   ) {}
@@ -62,8 +64,12 @@ export class InterpretUseCase {
       return;
     }
 
+    // O WhatsApp não escolhe caderno: vale o default da pessoa.
+    const notebookId = await this.notebookResolve.exec({ userId: user.id });
+
     const { reply } = await this.agentReply.exec({
       user,
+      notebookId,
       incoming: pending
         .map((message) => message.resolvedText ?? '')
         .filter(Boolean),

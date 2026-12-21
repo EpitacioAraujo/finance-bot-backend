@@ -6,8 +6,12 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { CurrentUserEntity, CurrentUserGuard } from '@/shared/current-user';
-import { UserEntity } from '@/modules/finance/entities/user.entity';
+import { CurrentUserEntity, AuthGuard } from '@/modules/users/auth.guard';
+import { UserEntity } from '@/modules/users/entities/user.entity';
+import {
+  CurrentNotebook,
+  CurrentNotebookGuard,
+} from '@/modules/finance/current-notebook';
 import {
   ChatSendOutput,
   ChatSendUseCase,
@@ -18,7 +22,7 @@ import { ValidationError } from '@/shared/errors';
 const MAX_BYTES = 10 * 1024 * 1024;
 
 @Controller('chat')
-@UseGuards(CurrentUserGuard)
+@UseGuards(AuthGuard, CurrentNotebookGuard)
 export class ChatSendController {
   constructor(private readonly useCase: ChatSendUseCase) {}
 
@@ -26,6 +30,7 @@ export class ChatSendController {
   @UseInterceptors(FileInterceptor('audio', { limits: { fileSize: MAX_BYTES } }))
   async exec(
     @CurrentUserEntity() user: UserEntity,
+    @CurrentNotebook() notebookId: string,
     @UploadedFile() file?: Express.Multer.File,
   ): Promise<ChatSendOutput> {
     if (!file) throw new ValidationError('Nenhum áudio recebido');
@@ -35,6 +40,6 @@ export class ChatSendController {
       throw new ValidationError(`Formato não suportado: ${file.mimetype}`);
     }
 
-    return this.useCase.exec({ user, audio: file.buffer });
+    return this.useCase.exec({ user, notebookId, audio: file.buffer });
   }
 }

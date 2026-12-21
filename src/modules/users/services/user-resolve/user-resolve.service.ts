@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { UserEntity } from '@/modules/finance/entities/user.entity';
+import { In, Repository } from 'typeorm';
+import { UserEntity } from '@/modules/users/entities/user.entity';
+import { phoneVariants } from '@/modules/users/phone';
 
-/** Telefone do WhatsApp → usuário. Na web quem resolve é o `CurrentUserGuard`. */
+/** Telefone do WhatsApp → usuário. Na web quem resolve é o `AuthGuard`. */
 @Injectable()
 export class UserResolveService {
   constructor(
@@ -15,6 +16,9 @@ export class UserResolveService {
     // Coluna undefined o TypeORM ignora, e a consulta viraria `WHERE active`,
     // devolvendo a conta de outra pessoa.
     if (!phone) return null;
-    return this.repo.findOne({ where: { phone, active: true } });
+    // Quem entrou primeiro pela web foi gravado com o 9; o WhatsApp manda sem.
+    return this.repo.findOne({
+      where: { phone: In(phoneVariants(phone)), active: true },
+    });
   }
 }

@@ -10,7 +10,11 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { CurrentUser, CurrentUserGuard } from '@/shared/current-user';
+import { AuthGuard } from '@/modules/users/auth.guard';
+import {
+  CurrentNotebook,
+  CurrentNotebookGuard,
+} from '@/modules/finance/current-notebook';
 import { BillUpdateService } from '@/modules/finance/services/bill-update/bill-update.service';
 import {
   BILL_FREQUENCIES,
@@ -31,16 +35,16 @@ export class BillUpdateBodyDto {
 }
 
 @Controller('bills')
-@UseGuards(CurrentUserGuard)
+@UseGuards(AuthGuard, CurrentNotebookGuard)
 export class BillUpdateController {
   constructor(private readonly service: BillUpdateService) {}
 
   @Patch(':id')
   async exec(
-    @CurrentUser() userId: string,
+    @CurrentNotebook() notebookId: string,
     @Param('id') id: string,
     @Body() body: BillUpdateBodyDto,
   ): Promise<BillEntity> {
-    return this.service.exec({ userId, id, ...body });
+    return this.service.exec({ notebookId, id, ...body });
   }
 }

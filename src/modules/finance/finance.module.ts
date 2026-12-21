@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { UserEntity } from './entities/user.entity';
+import { UsersModule } from '@/modules/users/users.module';
+import { NotebookEntity } from './entities/notebook.entity';
+import { NotebookMemberEntity } from './entities/notebook-member.entity';
 import { PaymentMethodEntity } from './entities/payment-method.entity';
 import { PaymentMethodCycleEntity } from './entities/payment-method-cycle.entity';
 import { TagEntity } from './entities/tag.entity';
@@ -9,7 +11,7 @@ import { TransactionEntity } from './entities/transaction.entity';
 import { TransactionTrancheEntity } from './entities/transaction-tranche.entity';
 import { BillEntity } from './entities/bill.entity';
 
-import { UserResolveService } from './services/user-resolve/user-resolve.service';
+import { NotebookResolveService } from './services/notebook-resolve/notebook-resolve.service';
 import { PaymentMethodResolveService } from './services/payment-method-resolve/payment-method-resolve.service';
 import { TagResolveService } from './services/tag-resolve/tag-resolve.service';
 import { CycleResolveService } from './services/cycle-resolve/cycle-resolve.service';
@@ -58,7 +60,7 @@ import { TransactionUpdateUseCase } from './use-cases/transaction-update/transac
 import { BillPayUseCase } from './use-cases/bill-pay/bill-pay.use-case';
 
 const providers = [
-  UserResolveService,
+  NotebookResolveService,
   PaymentMethodResolveService,
   TagResolveService,
   CycleResolveService,
@@ -93,11 +95,16 @@ const providers = [
   BillPayUseCase,
 ];
 
-/** O núcleo. Não importa nenhum outro módulo. */
+/**
+ * A gestão financeira. Só importa `users`, e só porque o `AuthGuard` roda nos
+ * controllers daqui — nada abaixo dos controllers conhece usuário.
+ */
 @Module({
   imports: [
+    UsersModule,
     TypeOrmModule.forFeature([
-      UserEntity,
+      NotebookEntity,
+      NotebookMemberEntity,
       PaymentMethodEntity,
       PaymentMethodCycleEntity,
       TagEntity,

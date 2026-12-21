@@ -15,11 +15,11 @@ export class TranchePayService {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     trancheId,
     paidAt,
   }: {
-    userId: string;
+    notebookId: string;
     trancheId: string;
     paidAt?: Date;
   }): Promise<TransactionTrancheEntity> {
@@ -27,7 +27,7 @@ export class TranchePayService {
     if (!tranche) throw new NotFoundError('Parcela não encontrada');
 
     const owned = await this.transactions.findOne({
-      where: { id: tranche.transactionId, userId },
+      where: { id: tranche.transactionId, notebookId },
     });
     if (!owned) throw new NotFoundError('Parcela não encontrada');
 

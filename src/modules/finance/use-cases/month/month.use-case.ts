@@ -94,25 +94,25 @@ export class MonthUseCase {
   ) {}
 
   async exec({
-    userId,
+    notebookId,
     from,
     to,
   }: {
-    userId: string;
+    notebookId: string;
     from: string;
     to: string;
   }): Promise<MonthOutput> {
     const [tranches, bills, previousCycles, methods] = await Promise.all([
-      this.trancheDueList.exec({ userId, from, to }),
-      this.billList.exec({ userId, from, to }),
+      this.trancheDueList.exec({ notebookId, from, to }),
+      this.billList.exec({ notebookId, from, to }),
       // A fatura que se paga neste mês é a do ciclo que abriu no anterior.
       this.consolidatedList.exec({
-        userId,
+        notebookId,
         from: addMonths(from, -1),
         to: addDays(from, -1),
         basis: 'cycle',
       }),
-      this.paymentMethodList.exec({ userId }),
+      this.paymentMethodList.exec({ notebookId }),
     ]);
 
     const byDate = (a: MonthLine, b: MonthLine): number =>

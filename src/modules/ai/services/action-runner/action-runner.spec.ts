@@ -11,7 +11,7 @@ const runner = (): ActionRunnerService =>
 describe('plano inválido', () => {
   it('volta como resultado em vez de derrubar o turno', async () => {
     const results = await runner().exec({
-      userId: 'u',
+      notebookId: 'u',
       items: [{ action: 'create_bill', params: { description: 'academia' } }],
       expect: 'command',
       knownIds: new Set(),
@@ -28,7 +28,7 @@ describe('plano inválido', () => {
 
   it('um item inválido impede todos: nada roda pela metade', async () => {
     const results = await runner().exec({
-      userId: 'u',
+      notebookId: 'u',
       items: [
         { action: 'list_tags', params: {} },
         { action: 'drop_table', params: {} },

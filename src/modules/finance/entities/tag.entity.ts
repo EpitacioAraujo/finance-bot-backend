@@ -1,16 +1,18 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { BaseEntity } from '@/shared/entities/base.entity';
-import { UserEntity } from './user.entity';
+import { NotebookEntity } from './notebook.entity';
 
 @Entity('tags')
-@Index(['userId', 'description'], { unique: true })
+@Index('IDX_tags_notebook_description', ['notebookId', 'description'], {
+  unique: true,
+})
 export class TagEntity extends BaseEntity {
   @Column('varchar', { length: 26 })
-  userId!: string;
+  notebookId!: string;
 
-  @ManyToOne(() => UserEntity)
-  @JoinColumn({ name: 'user_id' })
-  user?: UserEntity;
+  @ManyToOne(() => NotebookEntity)
+  @JoinColumn({ name: 'notebook_id' })
+  notebook?: NotebookEntity;
 
   @Column('text')
   description!: string;

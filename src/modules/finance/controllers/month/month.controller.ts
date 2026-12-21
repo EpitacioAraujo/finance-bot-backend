@@ -1,6 +1,10 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { IsDateString } from 'class-validator';
-import { CurrentUser, CurrentUserGuard } from '@/shared/current-user';
+import { AuthGuard } from '@/modules/users/auth.guard';
+import {
+  CurrentNotebook,
+  CurrentNotebookGuard,
+} from '@/modules/finance/current-notebook';
 import {
   MonthOutput,
   MonthUseCase,
@@ -12,15 +16,15 @@ export class MonthQueryDto {
 }
 
 @Controller('month')
-@UseGuards(CurrentUserGuard)
+@UseGuards(AuthGuard, CurrentNotebookGuard)
 export class MonthController {
   constructor(private readonly useCase: MonthUseCase) {}
 
   @Get()
   async exec(
-    @CurrentUser() userId: string,
+    @CurrentNotebook() notebookId: string,
     @Query() query: MonthQueryDto,
   ): Promise<MonthOutput> {
-    return this.useCase.exec({ userId, ...query });
+    return this.useCase.exec({ notebookId, ...query });
   }
 }

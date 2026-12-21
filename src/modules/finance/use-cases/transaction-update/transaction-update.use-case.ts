@@ -12,7 +12,7 @@ import {
 import { ConflictError } from '@/shared/errors';
 
 export interface TransactionUpdateUseCaseInput {
-  userId: string;
+  notebookId: string;
   id: string;
   description?: string;
   amount?: number;
@@ -38,7 +38,7 @@ export class TransactionUpdateUseCase {
 
   async exec(input: TransactionUpdateUseCaseInput): Promise<TransactionView> {
     const current = await this.transactionGet.exec({
-      userId: input.userId,
+      notebookId: input.notebookId,
       id: input.id,
     });
 
