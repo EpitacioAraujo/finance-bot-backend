@@ -12,6 +12,8 @@ export interface TrancheDueView {
   description: string;
   /** Valor da tranche, não da compra. */
   amount: number;
+  /** Valor da compra inteira. */
+  purchaseAmount: number;
   type: TransactionType;
   purchaseDate: string;
   /** '1/10'; nulo quando a compra tem uma tranche só. */
@@ -66,6 +68,7 @@ export class TrancheDueListService {
         billId: t.billId,
         description: t.description,
         amount: item.amount,
+        purchaseAmount: t.amount,
         type: t.type,
         purchaseDate: t.date,
         tranche: count > 1 ? `${item.number}/${count}` : null,

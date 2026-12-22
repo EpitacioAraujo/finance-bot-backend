@@ -38,6 +38,8 @@ export interface CardItem {
   kind: 'purchase' | 'recurring';
   /** '8/10' em parcela. */
   tranche: string | null;
+  /** Só em parcela: o valor da compra inteira, que é o que se edita. */
+  purchaseAmount: number | null;
   transactionId: string | null;
   billId: string | null;
   /** A recorrência por trás, prevista ou cobrada. Null em compra e em fatura paga. */
@@ -69,6 +71,8 @@ export interface MonthLine {
   paymentMethod: string;
   /** '8/10' em parcela. */
   tranche: string | null;
+  /** Só em parcela: o valor da compra inteira, que é o que se edita. */
+  purchaseAmount: number | null;
   /** Só nas contas pagas. */
   paidDate: string | null;
   /** Null no avulso. */
@@ -175,6 +179,7 @@ export class MonthUseCase {
       transactionId: bill.paidTransactionId,
       paymentMethod: bill.paymentMethod.description,
       tranche: null,
+      purchaseAmount: null,
       paidDate: bill.paidDate,
       bill: billInfo(bill),
     });
@@ -190,6 +195,7 @@ export class MonthUseCase {
       transactionId: tranche.transactionId,
       paymentMethod: tranche.paymentMethod.description,
       tranche: tranche.tranche,
+      purchaseAmount: tranche.tranche ? tranche.purchaseAmount : null,
       paidDate: null,
       bill: null,
     });
@@ -219,6 +225,7 @@ export class MonthUseCase {
               amount: tranche.amount,
               kind: tranche.billId ? 'recurring' : 'purchase',
               tranche: tranche.tranche,
+              purchaseAmount: tranche.tranche ? tranche.purchaseAmount : null,
               transactionId: tranche.transactionId,
               billId: tranche.billId,
               bill: charged ? billInfo(charged) : null,
@@ -235,6 +242,7 @@ export class MonthUseCase {
               amount: line.amount,
               kind: 'recurring',
               tranche: null,
+              purchaseAmount: null,
               transactionId: null,
               billId: line.billId,
               bill: billInfo(line),
