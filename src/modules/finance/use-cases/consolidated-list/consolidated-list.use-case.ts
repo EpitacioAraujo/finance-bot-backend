@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConsolidatedRepository } from '@/modules/finance/repositories/consolidated/consolidated.repository';
-import { BillListService } from '@/modules/finance/services/bill-list/bill-list.service';
+import { BillListService, BillView } from '@/modules/finance/services/bill-list/bill-list.service';
 import { PaymentMethodListService } from '@/modules/finance/services/payment-method-list/payment-method-list.service';
 import { cycleOf } from '@/modules/finance/services/cycle-resolve/cycle-resolve.service';
 import { TransactionType } from '@/modules/finance/entities/transaction.entity';
@@ -15,6 +15,9 @@ export interface ConsolidatedLine {
   date: string;
   amount: number;
   status: 'paid' | 'pending';
+  frequency: BillView['frequency'];
+  lastMonth: BillView['lastMonth'];
+  payments: BillView['payments'];
 }
 
 export interface ConsolidatedView {
@@ -133,6 +136,9 @@ export class ConsolidatedListUseCase {
         date: bill.occurrenceDate,
         amount: bill.predictedAmount,
         status: bill.paid ? 'paid' : 'pending',
+        frequency: bill.frequency,
+        lastMonth: bill.lastMonth,
+        payments: bill.payments,
       };
 
       if (existing) {

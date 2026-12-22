@@ -17,6 +17,15 @@ import { cycleOf } from '@/modules/finance/services/cycle-resolve/cycle-resolve.
 import { ConsolidatedListUseCase } from '@/modules/finance/use-cases/consolidated-list/consolidated-list.use-case';
 import { dateAt, isoToday, parseIso } from '@/shared/date';
 
+/** O que a tela precisa para encerrar ou excluir a conta por trás da linha. */
+export interface BillInfo {
+  /** Conta única não se encerra, só se exclui. */
+  recurring: boolean;
+  /** '2027-01'. Null = sem fim. */
+  lastMonth: string | null;
+  payments: { count: number; total: number };
+}
+
 /** Linha dentro do cartão. Sem status: quem quita é a fatura. */
 export interface CardItem {
   key: string;
@@ -29,6 +38,8 @@ export interface CardItem {
   tranche: string | null;
   transactionId: string | null;
   billId: string | null;
+  /** Só na prevista: a já cobrada é uma compra, e é ela que se remove. */
+  bill: BillInfo | null;
 }
 
 export interface CardGroup {
@@ -58,6 +69,8 @@ export interface MonthLine {
   tranche: string | null;
   /** Só nas contas pagas. */
   paidDate: string | null;
+  /** Null no avulso. */
+  bill: BillInfo | null;
 }
 
 export interface MonthTotals {
@@ -134,6 +147,14 @@ export class MonthUseCase {
     const paid = (lines: MonthLine[]): MonthLine[] =>
       lines.filter((line) => line.status === 'paid');
 
+    const billInfo = (
+      bill: Pick<BillView, 'frequency' | 'lastMonth' | 'payments'>,
+    ): BillInfo => ({
+      recurring: bill.frequency !== 'none',
+      lastMonth: bill.lastMonth,
+      payments: bill.payments,
+    });
+
     const fromBill = (bill: BillView): MonthLine => ({
       key: `${bill.id}-${bill.occurrenceDate}`,
       description: bill.description,
@@ -146,6 +167,7 @@ export class MonthUseCase {
       paymentMethod: bill.paymentMethod.description,
       tranche: null,
       paidDate: bill.paidDate,
+      bill: billInfo(bill),
     });
 
     const fromTranche = (tranche: TrancheDueView): MonthLine => ({
@@ -160,6 +182,7 @@ export class MonthUseCase {
       paymentMethod: tranche.paymentMethod.description,
       tranche: tranche.tranche,
       paidDate: null,
+      bill: null,
     });
 
     const cards: CardGroup[] = methods.flatMap((method) => {
@@ -186,6 +209,7 @@ export class MonthUseCase {
               tranche: tranche.tranche,
               transactionId: tranche.transactionId,
               billId: tranche.billId,
+              bill: null,
             }),
           ),
         // A conta já cobrada está acima como tranche; aqui só a prevista.
@@ -201,6 +225,7 @@ export class MonthUseCase {
               tranche: null,
               transactionId: null,
               billId: line.billId,
+              bill: billInfo(line),
             }),
           ),
       ].sort(byDate);

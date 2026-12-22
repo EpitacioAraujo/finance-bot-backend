@@ -7,7 +7,7 @@ import {
   TransactionType,
 } from '@/modules/finance/entities/transaction.entity';
 import { PaymentMethodKind } from '@/modules/finance/entities/payment-method.entity';
-import { dateAt, parseIso } from '@/shared/date';
+import { dateAt, monthKey, parseIso } from '@/shared/date';
 
 export interface BillView {
   id: string;
@@ -16,6 +16,10 @@ export interface BillView {
   predictedAmount: number;
   occurrenceDate: string;
   frequency: string;
+  /** '2027-01': último mês da recorrente. Null = sem fim. */
+  lastMonth: string | null;
+  /** Todos os pagamentos da conta, de qualquer mês: excluir apaga junto. */
+  payments: { count: number; total: number };
   paid: boolean;
   paidTransactionId: string | null;
   paidAmount: number | null;
@@ -126,11 +130,15 @@ export class BillListService {
       const candidates = payments.filter(
         (payment) => payment.billId === bill.id,
       );
+      const total =
+        candidates.reduce((acc, payment) => acc + Math.round(payment.amount * 100), 0) / 100;
 
       for (const occurrenceDate of occurrences) {
         const match = candidates.find(
           (payment) => payment.billOccurrenceDate === occurrenceDate,
         );
+        // Encerrada: some depois do último mês, menos onde já houve pagamento.
+        if (!match && bill.lastMonth && monthKey(occurrenceDate) > bill.lastMonth) continue;
 
         views.push({
           id: bill.id,
@@ -139,6 +147,8 @@ export class BillListService {
           predictedAmount: bill.predictedAmount,
           occurrenceDate,
           frequency: bill.frequency,
+          lastMonth: bill.lastMonth,
+          payments: { count: candidates.length, total },
           paid: Boolean(match),
           paidTransactionId: match?.id ?? null,
           paidAmount: match?.amount ?? null,

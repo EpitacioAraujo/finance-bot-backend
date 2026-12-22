@@ -68,6 +68,13 @@ export class BillEntity extends BaseEntity {
   @JoinColumn({ name: 'tag_id' })
   tag?: TagEntity | null;
 
+  /**
+   * '2027-01': último mês em que a recorrente vale. Null = sem fim. Encerrar
+   * corta só dali para a frente; mês já pago aparece mesmo depois do fim.
+   */
+  @Column('varchar', { length: 7, nullable: true })
+  lastMonth!: string | null;
+
   @Column('boolean', { default: true })
   active!: boolean;
 

@@ -7,6 +7,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Max,
   Min,
 } from 'class-validator';
@@ -32,6 +33,7 @@ export class BillUpdateBodyDto {
   @IsOptional() @IsString() tagId?: string;
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsBoolean() active?: boolean;
+  @IsOptional() @Matches(/^\d{4}-(0[1-9]|1[0-2])$/) lastMonth?: string | null;
 }
 
 @Controller('bills')
