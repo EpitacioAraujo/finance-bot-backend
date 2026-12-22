@@ -40,7 +40,7 @@ export interface CardItem {
   tranche: string | null;
   transactionId: string | null;
   billId: string | null;
-  /** Só na prevista: a já cobrada é uma compra, e é ela que se remove. */
+  /** A recorrência por trás, prevista ou cobrada. Null em compra e em fatura paga. */
   bill: BillInfo | null;
 }
 
@@ -208,8 +208,11 @@ export class MonthUseCase {
       const items: CardItem[] = [
         ...tranches
           .filter((tranche) => tranche.cycleId && tranche.paymentMethod.id === method.id)
-          .map(
-            (tranche): CardItem => ({
+          .map((tranche): CardItem => {
+            const charged =
+              tranche.billId &&
+              invoice?.items.find((line) => line.billId === tranche.billId);
+            return {
               key: tranche.id,
               description: tranche.description,
               date: tranche.purchaseDate,
@@ -218,9 +221,9 @@ export class MonthUseCase {
               tranche: tranche.tranche,
               transactionId: tranche.transactionId,
               billId: tranche.billId,
-              bill: null,
-            }),
-          ),
+              bill: charged ? billInfo(charged) : null,
+            };
+          }),
         // A conta já cobrada está acima como tranche; aqui só a prevista.
         ...(invoice?.items ?? [])
           .filter((line) => line.status === 'pending')
