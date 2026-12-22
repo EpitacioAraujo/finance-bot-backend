@@ -51,6 +51,13 @@ export class BillEntity extends BaseEntity {
   @Column('smallint', { nullable: true })
   dueDay!: number | null;
 
+  /**
+   * Dias antigos da mensal, em ordem: `{ until: '2026-12', day: 10 }` = era dia
+   * 10 até dezembro. Depois do último `until` vale o `dueDay`.
+   */
+  @Column('jsonb', { default: [] })
+  previousDueDays!: { until: string; day: number }[];
+
   @Column('varchar', { length: 10 })
   frequency!: BillFrequency;
 

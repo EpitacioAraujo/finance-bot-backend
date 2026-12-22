@@ -12,6 +12,7 @@ const listWith = (lastMonth: string | null, payments: object[] = []): BillListSe
             id: 'vr',
             frequency: 'monthly',
             dueDay: 1,
+            previousDueDays: [],
             predictedAmount: 600,
             createdAt: new Date('2026-10-05T12:00:00Z'),
             lastMonth,
@@ -38,5 +39,15 @@ describe('conta encerrada', () => {
   it('mês já pago não some mesmo depois do fim', async () => {
     const paid = { id: 't', billId: 'vr', billOccurrenceDate: '2026-12-01', amount: 600 };
     expect(await months(listWith('2026-11', [paid]))).toEqual(['2026-11-01', '2026-12-01']);
+  });
+
+  it('mês pago continua pago quando o dia muda depois', async () => {
+    const paid = { id: 't', billId: 'vr', billOccurrenceDate: '2026-12-10', amount: 600 };
+    const { items } = await listWith(null, [paid]).exec({
+      notebookId: 'n',
+      from: '2026-11-01',
+      to: '2027-01-31',
+    });
+    expect(items.map((item) => item.paid)).toEqual([false, true, false]);
   });
 });

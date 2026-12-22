@@ -16,6 +16,7 @@ export interface ConsolidatedLine {
   amount: number;
   status: 'paid' | 'pending';
   frequency: BillView['frequency'];
+  dueDay: BillView['dueDay'];
   lastMonth: BillView['lastMonth'];
   payments: BillView['payments'];
 }
@@ -137,6 +138,7 @@ export class ConsolidatedListUseCase {
         amount: bill.predictedAmount,
         status: bill.paid ? 'paid' : 'pending',
         frequency: bill.frequency,
+        dueDay: bill.dueDay,
         lastMonth: bill.lastMonth,
         payments: bill.payments,
       };

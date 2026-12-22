@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
   createParamDecorator,
@@ -19,6 +20,12 @@ import { EffectiveRole, effectiveRole } from '@/modules/users/roles';
 const JWKS = createRemoteJWKSet(
   new URL(`${env.auth.issuer}/.well-known/jwks.json`),
 );
+
+/**
+ * Login válido, mas sem acesso ao app. O front mostra a tela "Sem acesso" por
+ * este código; o 403 comum (falta de papel) não o carrega.
+ */
+const NO_ACCESS = 'NO_ACCESS';
 
 /**
  * Session token do Clerk verificado à mão: assinatura pelo JWKS, `iss` e `azp`.
@@ -57,7 +64,10 @@ export class AuthGuard implements CanActivate {
     // para nada aqui — mesmo assinado.
     const phone = claims.phone;
     if (!claims.sub || typeof phone !== 'string' || !phone) {
-      throw new UnauthorizedException('Token sem telefone');
+      throw new ForbiddenException({
+        code: NO_ACCESS,
+        message: 'Conta sem telefone cadastrado',
+      });
     }
 
     const user = await this.provision.exec({
@@ -65,7 +75,9 @@ export class AuthGuard implements CanActivate {
       phone,
       name: typeof claims.name === 'string' ? claims.name : phone,
     });
-    if (!user.active) throw new UnauthorizedException('Usuário inativo');
+    if (!user.active) {
+      throw new ForbiddenException({ code: NO_ACCESS, message: 'Usuário inativo' });
+    }
 
     const email = typeof claims.email === 'string' ? claims.email : null;
     const scoped = request as Request & {

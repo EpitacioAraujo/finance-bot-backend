@@ -7,7 +7,7 @@ import {
   PaymentMethodKind,
 } from '@/modules/finance/entities/payment-method.entity';
 import { applyPaymentMethodKind } from '@/modules/finance/rules';
-import { ConflictError } from '@/shared/errors';
+import { ConflictError, ValidationError } from '@/shared/errors';
 
 export interface PaymentMethodCreateInput {
   notebookId: string;
@@ -27,6 +27,7 @@ export class PaymentMethodCreateService {
 
   async exec(input: PaymentMethodCreateInput): Promise<PaymentMethodEntity> {
     const description = input.description.trim();
+    if (!description) throw new ValidationError('Informe o nome da forma de pagamento');
     // Sem isto a duplicata estoura no índice único como erro genérico: o job
     // do agente falha, ninguém responde e a conversa fica presa.
     const existing = await this.repo.findOne({

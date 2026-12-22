@@ -13,6 +13,7 @@ const bill = (fields: Partial<BillEntity>): BillEntity =>
   ({
     dueDate: null,
     dueDay: null,
+    previousDueDays: [],
     createdAt: new Date('2020-01-01T00:00:00Z'),
     ...fields,
   }) as BillEntity;
@@ -124,6 +125,23 @@ describe('ocorrências de conta a pagar', () => {
       '2026-01-31',
       '2026-02-28',
       '2026-03-31',
+    ]);
+  });
+
+  it('dia trocado vale só depois do mês em que o antigo parou', () => {
+    const monthly = bill({
+      frequency: 'monthly',
+      dueDay: 20,
+      previousDueDays: [
+        { until: '2026-01', day: 10 },
+        { until: '2026-02', day: 31 },
+      ],
+    });
+    expect(occurrencesIn(monthly, '2026-01-01', '2026-04-30')).toEqual([
+      '2026-01-10',
+      '2026-02-28',
+      '2026-03-20',
+      '2026-04-20',
     ]);
   });
 

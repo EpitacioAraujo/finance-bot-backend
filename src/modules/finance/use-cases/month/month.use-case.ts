@@ -17,10 +17,12 @@ import { cycleOf } from '@/modules/finance/services/cycle-resolve/cycle-resolve.
 import { ConsolidatedListUseCase } from '@/modules/finance/use-cases/consolidated-list/consolidated-list.use-case';
 import { dateAt, isoToday, parseIso } from '@/shared/date';
 
-/** O que a tela precisa para encerrar ou excluir a conta por trás da linha. */
+/** O que a tela precisa para editar, encerrar ou excluir a conta da linha. */
 export interface BillInfo {
   /** Conta única não se encerra, só se exclui. */
   recurring: boolean;
+  /** O dia que vale no mês da linha. Null quando não é mensal. */
+  dueDay: number | null;
   /** '2027-01'. Null = sem fim. */
   lastMonth: string | null;
   payments: { count: number; total: number };
@@ -89,7 +91,13 @@ export interface MonthOutput {
   /** Lançamentos avulsos fora do cartão (pix, débito, dinheiro). */
   entries: MonthLine[];
   /** Formas ativas: as opções dos formulários de conta e lançamento. */
-  paymentMethods: { id: string; description: string; kind: PaymentMethodKind }[];
+  paymentMethods: {
+    id: string;
+    description: string;
+    kind: PaymentMethodKind;
+    /** Com ele a tela diz em que fatura um gasto novo caiu. Só no crédito. */
+    closingDay: number | null;
+  }[];
   totals: {
     /** Conta pendente pelo previsto; cartão pela fatura mostrada. */
     planned: MonthTotals;
@@ -148,9 +156,10 @@ export class MonthUseCase {
       lines.filter((line) => line.status === 'paid');
 
     const billInfo = (
-      bill: Pick<BillView, 'frequency' | 'lastMonth' | 'payments'>,
+      bill: Pick<BillView, 'frequency' | 'dueDay' | 'lastMonth' | 'payments'>,
     ): BillInfo => ({
       recurring: bill.frequency !== 'none',
+      dueDay: bill.dueDay,
       lastMonth: bill.lastMonth,
       payments: bill.payments,
     });
@@ -293,6 +302,7 @@ export class MonthUseCase {
         id: method.id,
         description: method.description,
         kind: method.kind,
+        closingDay: method.closingDay,
       })),
       totals: {
         planned: totals(billLines, cards),

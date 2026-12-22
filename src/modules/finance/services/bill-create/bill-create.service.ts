@@ -36,10 +36,13 @@ export class BillCreateService {
       throw new ValidationError('O valor previsto precisa ser maior que zero');
     }
 
+    const description = input.description.trim();
+    if (!description) throw new ValidationError('Informe a descrição da conta');
+
     const bill = this.repo.create({
       id: ulid(),
       notebookId: input.notebookId,
-      description: input.description.trim(),
+      description,
       type: input.type,
       predictedAmount: input.predictedAmount,
       frequency: input.frequency,

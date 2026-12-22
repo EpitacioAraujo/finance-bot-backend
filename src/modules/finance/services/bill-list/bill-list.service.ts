@@ -16,6 +16,8 @@ export interface BillView {
   predictedAmount: number;
   occurrenceDate: string;
   frequency: string;
+  /** O dia que vale no mês da ocorrência. Null quando não é mensal. */
+  dueDay: number | null;
   /** '2027-01': último mês da recorrente. Null = sem fim. */
   lastMonth: string | null;
   /** Todos os pagamentos da conta, de qualquer mês: excluir apaga junto. */
@@ -55,6 +57,13 @@ export interface BillListInput {
   type?: TransactionType;
 }
 
+/** O dia da mensal em `month` ('2027-01'): trocar o dia não mexe no passado. */
+export const dueDayIn = (
+  bill: Pick<BillEntity, 'dueDay' | 'previousDueDays'>,
+  month: string,
+): number =>
+  bill.previousDueDays.find((previous) => month <= previous.until)?.day ?? bill.dueDay ?? 1;
+
 /**
  * Expande as ocorrências da janela a partir de frequency + dueDay/dueDate.
  * Nenhuma linha é criada no banco — não existe job mensal gerando previsão.
@@ -77,10 +86,10 @@ export const occurrencesIn = (bill: BillEntity, from: string, to: string): strin
   // Cada ocorrência sai de (ano, mês, dia), nunca de somar mês sobre a anterior:
   // caminhar a partir do resultado clampado faria dia 31 virar 28 para sempre.
   if (bill.frequency === 'monthly') {
-    const day = bill.dueDay ?? 1;
     const first = parseIso(start);
     const year = first.getUTCFullYear();
     for (let month = first.getUTCMonth(); ; month++) {
+      const day = dueDayIn(bill, monthKey(dateAt(year, month, 1)));
       const date = dateAt(year, month, day);
       if (date > to) return dates;
       if (date >= start) dates.push(date);
@@ -135,7 +144,11 @@ export class BillListService {
 
       for (const occurrenceDate of occurrences) {
         const match = candidates.find(
-          (payment) => payment.billOccurrenceDate === occurrenceDate,
+          (payment) =>
+            payment.billOccurrenceDate === occurrenceDate ||
+            // Mensal quita o mês: o dia pode ter mudado depois do pagamento.
+            (bill.frequency === 'monthly' &&
+              payment.billOccurrenceDate?.slice(0, 7) === monthKey(occurrenceDate)),
         );
         // Encerrada: some depois do último mês, menos onde já houve pagamento.
         if (!match && bill.lastMonth && monthKey(occurrenceDate) > bill.lastMonth) continue;
@@ -147,6 +160,8 @@ export class BillListService {
           predictedAmount: bill.predictedAmount,
           occurrenceDate,
           frequency: bill.frequency,
+          dueDay:
+            bill.frequency === 'monthly' ? dueDayIn(bill, monthKey(occurrenceDate)) : null,
           lastMonth: bill.lastMonth,
           payments: { count: candidates.length, total },
           paid: Boolean(match),
