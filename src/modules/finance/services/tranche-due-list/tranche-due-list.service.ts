@@ -24,10 +24,14 @@ export interface TrancheDueView {
   paidAt: Date | null;
 }
 
+interface Window {
+  from: string;
+  to: string;
+}
+
 /**
- * O mês aqui é o ciclo que **abre** nele: com fechamento no dia 7, setembro é
- * 07/09 a 06/10. Cada cartão tem a sua janela, então o filtro vai no
- * `startDate` do ciclo. Sem ciclo (pix, débito…), vale o vencimento da tranche.
+ * São duas janelas porque o plano junta coisas de datas diferentes: no cartão
+ * vale o vencimento da fatura; sem ciclo (pix, débito…), o da própria tranche.
  */
 @Injectable()
 export class TrancheDueListService {
@@ -38,21 +42,22 @@ export class TrancheDueListService {
 
   async exec({
     notebookId,
-    from,
-    to,
+    invoices,
+    others,
   }: {
     notebookId: string;
-    from: string;
-    to: string;
+    /** Faturas que vencem aqui. */
+    invoices: Window;
+    /** Tranches fora do cartão que vencem aqui. */
+    others: Window;
   }): Promise<TrancheDueView[]> {
-    const window = Between(from, to);
     const transaction = { notebookId };
 
     const items = await this.tranches.find({
       // Lista de `where` é OR no TypeORM.
       where: [
-        { cycle: { startDate: window }, transaction },
-        { cycleId: IsNull(), dueDate: window, transaction },
+        { cycle: { dueDate: Between(invoices.from, invoices.to) }, transaction },
+        { cycleId: IsNull(), dueDate: Between(others.from, others.to), transaction },
       ],
       // As tranches irmãs vêm junto só para dizer o "de quantas" do 1/10.
       relations: { transaction: { paymentMethod: true, tranches: true } },

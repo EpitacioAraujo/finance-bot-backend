@@ -1,5 +1,5 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { IsDateString } from 'class-validator';
+import { IsOptional, Matches } from 'class-validator';
 import { AuthGuard } from '@/modules/users/auth.guard';
 import {
   CurrentNotebook,
@@ -11,8 +11,8 @@ import {
 } from '@/modules/finance/use-cases/month/month.use-case';
 
 export class MonthQueryDto {
-  @IsDateString() from!: string;
-  @IsDateString() to!: string;
+  /** '2027-01'. Omitido, o plano atual. */
+  @IsOptional() @Matches(/^\d{4}-(0[1-9]|1[0-2])$/) month?: string;
 }
 
 @Controller('month')

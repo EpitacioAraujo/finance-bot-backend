@@ -5,7 +5,7 @@ import { ulid } from 'ulid';
 import { PaymentMethodCycleEntity } from '@/modules/finance/entities/payment-method-cycle.entity';
 import { PaymentMethodEntity } from '@/modules/finance/entities/payment-method.entity';
 import { NotFoundError, ValidationError } from '@/shared/errors';
-import { addDays, dateAt, monthKey, parseIso } from '@/shared/date';
+import { addDays, addMonths, dateAt, monthKey, parseIso } from '@/shared/date';
 
 interface Input {
   paymentMethodId: string;
@@ -64,6 +64,18 @@ export const cycleOf = (
   method.kind === 'credit' && method.closingDay !== null && method.dueDay !== null
     ? cycleWindow(method.closingDay, method.dueDay, date)
     : null;
+
+/**
+ * A fatura que vence em `month` ('2027-01'). Ela sempre pega o dia 1º do mês ou
+ * de um dos dois anteriores.
+ */
+export const cycleDueIn = (
+  method: PaymentMethodEntity,
+  month: string,
+): CycleWindow | null =>
+  [0, -1, -2]
+    .map((months) => cycleOf(method, addMonths(`${month}-01`, months)))
+    .find((cycle) => cycle && monthKey(cycle.dueDate) === month) ?? null;
 
 /**
  * Acha o ciclo cuja janela contém `date`; se não existe, cria. É a única porta

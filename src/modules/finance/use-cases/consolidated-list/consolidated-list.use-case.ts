@@ -37,12 +37,11 @@ export interface ConsolidatedView {
   items: ConsolidatedLine[];
 }
 
+/** As faturas que vencem no período. */
 export interface ConsolidatedListInput {
   notebookId: string;
   from: string;
   to: string;
-  /** Omitido, a fatura que vence no período. `cycle`: a que abre nele. */
-  basis?: 'due' | 'cycle';
 }
 
 /**
@@ -70,9 +69,8 @@ export class ConsolidatedListUseCase {
   ) {}
 
   async exec(input: ConsolidatedListInput): Promise<ConsolidatedView[]> {
-    const basis = input.basis ?? 'due';
     const [rows, methods] = await Promise.all([
-      this.repository.exec({ ...input, basis }),
+      this.repository.exec(input),
       this.paymentMethodList.exec({ notebookId: input.notebookId, activeOnly: false }),
     ]);
 
@@ -99,14 +97,13 @@ export class ConsolidatedListUseCase {
     );
 
     // Uma cobrança de hoje pode cair numa fatura que só vence dois meses
-    // depois, e no `cycle` uma cobrança do mês seguinte ainda cai num ciclo
-    // aberto neste — a janela das contas é maior que a das faturas nas duas pontas.
+    // depois: a janela das contas começa antes da das faturas.
     const bills = credit.size
       ? (
           await this.billList.exec({
             notebookId: input.notebookId,
             from: addMonths(input.from, -2),
-            to: addMonths(input.to, 1),
+            to: input.to,
             type: TransactionType.Expense,
           })
         ).items
@@ -118,8 +115,7 @@ export class ConsolidatedListUseCase {
 
       const window = cycleOf(method, bill.occurrenceDate);
       if (!window) continue;
-      const anchor = basis === 'cycle' ? window.startDate : window.dueDate;
-      if (anchor < input.from || anchor > input.to) continue;
+      if (window.dueDate < input.from || window.dueDate > input.to) continue;
 
       const existing = views.find(
         (view) =>

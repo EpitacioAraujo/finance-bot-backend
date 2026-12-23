@@ -32,6 +32,7 @@ import { TagListService } from './services/tag-list/tag-list.service';
 import { BillCreateService } from './services/bill-create/bill-create.service';
 import { BillListService } from './services/bill-list/bill-list.service';
 import { MonthUseCase } from './use-cases/month/month.use-case';
+import { TurnUpdateService } from './services/turn-update/turn-update.service';
 import { BillUpdateService } from './services/bill-update/bill-update.service';
 import { BillDeleteService } from './services/bill-delete/bill-delete.service';
 import { ReportService } from './services/report/report.service';
@@ -50,6 +51,7 @@ import { PaymentMethodCreateController } from './controllers/payment-method-crea
 import { PaymentMethodUpdateController } from './controllers/payment-method-update/payment-method-update.controller';
 import { MonthController } from './controllers/month/month.controller';
 import { BillCreateController } from './controllers/bill-create/bill-create.controller';
+import { TurnUpdateController } from './controllers/turn-update/turn-update.controller';
 import { BillUpdateController } from './controllers/bill-update/bill-update.controller';
 import { BillDeleteController } from './controllers/bill-delete/bill-delete.controller';
 import { BillPayController } from './controllers/bill-pay/bill-pay.controller';
@@ -82,6 +84,7 @@ const providers = [
   BillListService,
   MonthUseCase,
   BillUpdateService,
+  TurnUpdateService,
   BillDeleteService,
   ReportService,
   ConsolidatedListUseCase,
@@ -122,6 +125,7 @@ const providers = [
     MonthController,
     BillCreateController,
     BillUpdateController,
+    TurnUpdateController,
     BillDeleteController,
     BillPayController,
     ConsolidatedPayController,

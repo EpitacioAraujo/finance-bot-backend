@@ -77,18 +77,17 @@ export const occurrencesIn = (bill: BillEntity, from: string, to: string): strin
 
   const dates: string[] = [];
 
-  // A conta recorrente vale do mês em que foi cadastrada em diante: antes disso
-  // ela não existia, e gerar ocorrência para trás inventaria dívida vencida.
-  const createdMonth = `${bill.createdAt.toISOString().slice(0, 7)}-01`;
-  const start = from > createdMonth ? from : createdMonth;
+  // Antes de começar a valer ela não existia, e gerar ocorrência para trás
+  // inventaria dívida vencida.
+  const first = bill.firstDate ?? `${bill.createdAt.toISOString().slice(0, 7)}-01`;
+  const start = from > first ? from : first;
   if (start > to) return dates;
 
   // Cada ocorrência sai de (ano, mês, dia), nunca de somar mês sobre a anterior:
   // caminhar a partir do resultado clampado faria dia 31 virar 28 para sempre.
   if (bill.frequency === 'monthly') {
-    const first = parseIso(start);
-    const year = first.getUTCFullYear();
-    for (let month = first.getUTCMonth(); ; month++) {
+    const year = parseIso(start).getUTCFullYear();
+    for (let month = parseIso(start).getUTCMonth(); ; month++) {
       const day = dueDayIn(bill, monthKey(dateAt(year, month, 1)));
       const date = dateAt(year, month, day);
       if (date > to) return dates;

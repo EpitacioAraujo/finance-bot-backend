@@ -76,6 +76,13 @@ export class BillEntity extends BaseEntity {
   tag?: TagEntity | null;
 
   /**
+   * A recorrente não tem ocorrência antes deste dia. Null = desde o mês do
+   * cadastro, nas que são de antes de existir plano.
+   */
+  @Column('date', { nullable: true })
+  firstDate!: string | null;
+
+  /**
    * '2027-01': último mês em que a recorrente vale. Null = sem fim. Encerrar
    * corta só dali para a frente; mês já pago aparece mesmo depois do fim.
    */
