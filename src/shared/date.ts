@@ -4,9 +4,12 @@ export const parseIso = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
 
 export const toIso = (date: Date): string => date.toISOString().slice(0, 10);
 
+/** O dia de um instante no fuso do usuário. */
+export const isoDay = (date: Date, timezone: string): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(date);
+
 /** O "hoje" do usuário — às 23h em São Paulo ainda é hoje. */
-export const isoToday = (timezone: string): string =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(new Date());
+export const isoToday = (timezone: string): string => isoDay(new Date(), timezone);
 
 export const daysInMonth = (year: number, month: number): number =>
   new Date(Date.UTC(year, month + 1, 0)).getUTCDate();

@@ -14,8 +14,11 @@ import {
 } from '@/modules/finance/services/tranche-due-list/tranche-due-list.service';
 import { PaymentMethodListService } from '@/modules/finance/services/payment-method-list/payment-method-list.service';
 import { cycleOf } from '@/modules/finance/services/cycle-resolve/cycle-resolve.service';
-import { ConsolidatedListUseCase } from '@/modules/finance/use-cases/consolidated-list/consolidated-list.use-case';
-import { dateAt, isoToday, parseIso } from '@/shared/date';
+import {
+  ConsolidatedListUseCase,
+  ConsolidatedView,
+} from '@/modules/finance/use-cases/consolidated-list/consolidated-list.use-case';
+import { dateAt, isoDay, isoToday, parseIso } from '@/shared/date';
 
 /** O que a tela precisa para editar, encerrar ou excluir a conta da linha. */
 export interface BillInfo {
@@ -56,6 +59,8 @@ export interface CardGroup {
   /** `paid` = o Pagar fechou o ciclo; `closed` = janela passou, falta pagar. */
   status: 'open' | 'closed' | 'paid';
   total: number;
+  /** O que o banco já lançou na fatura: `total` menos o que ainda vai cair. */
+  charged: number;
   items: CardItem[];
 }
 
@@ -75,22 +80,28 @@ export interface MonthLine {
   purchaseAmount: number | null;
   /** Só nas contas pagas. */
   paidDate: string | null;
-  /** Null no avulso. */
+  /** Null no avulso e na fatura. */
   bill: BillInfo | null;
+  /** Só na linha da fatura: o que identifica qual pagar, e a janela dela. */
+  invoice: { paymentMethodId: string; startDate: string; endDate: string } | null;
 }
 
+/** Receita entra positiva, despesa negativa: `balance` é a soma das outras. */
 export interface MonthTotals {
   income: number;
-  expense: number;
+  /** Contas a pagar, sem as faturas. */
+  bills: number;
+  /** Faturas que vencem no mês. */
+  invoices: number;
+  /** Gastos avulsos. */
+  entries: number;
   balance: number;
-  /** Saldo de cada seção da lista: receita entra positiva, despesa negativa. */
-  breakdown: { bills: number; cards: number; entries: number };
 }
 
 export interface MonthOutput {
   /** Um por cartão de crédito ativo: a fatura do ciclo que abre no mês. */
   cards: CardGroup[];
-  /** Contas a pagar e a receber fora do cartão: pendentes primeiro. */
+  /** Contas fora do cartão e as faturas que vencem no mês: pendentes primeiro. */
   bills: MonthLine[];
   /** Lançamentos avulsos fora do cartão (pix, débito, dinheiro). */
   entries: MonthLine[];
@@ -103,10 +114,12 @@ export interface MonthOutput {
     closingDay: number | null;
   }[];
   totals: {
-    /** Conta pendente pelo previsto; cartão pela fatura mostrada. */
+    /** Tudo do mês, com a conta pendente pelo previsto. */
     planned: MonthTotals;
-    /** Só o que já entrou ou saiu: o cartão conta quando a fatura é paga. */
+    /** Só o que já entrou ou saiu. */
     actual: MonthTotals;
+    /** Saldo de cada seção da lista. `cards` não entra no balanço. */
+    sections: { cards: number; bills: number; entries: number };
   };
 }
 
@@ -114,7 +127,8 @@ export interface MonthOutput {
  * A tela do mês como uma lista: cartões, depois contas, depois avulsos. No
  * cartão vale o ciclo que **abre** no mês (fechamento dia 10: dezembro é
  * 10/12 a 09/01, que vence em janeiro) — sempre essa regra, também no mês
- * atual. O total que aparece no grupo é o que entra no balanço.
+ * atual. Esse grupo é para acompanhar o gasto e **não** entra no balanço: o que
+ * pesa no mês é a fatura que vence nele, que aparece entre as contas.
  *
  * Tranche com `billId` fora do cartão é o pagamento de uma conta: a conta já
  * mostra o valor, então a tranche não vira avulso (somaria duas vezes). No
@@ -140,14 +154,16 @@ export class MonthUseCase {
     from: string;
     to: string;
   }): Promise<MonthOutput> {
-    const [tranches, bills, invoices, methods, notebook] = await Promise.all([
+    const [tranches, bills, invoices, due, methods, notebook] = await Promise.all([
       this.trancheDueList.exec({ notebookId, from, to }),
       this.billList.exec({ notebookId, from, to }),
       this.consolidatedList.exec({ notebookId, from, to, basis: 'cycle' }),
+      this.consolidatedList.exec({ notebookId, from, to, basis: 'due' }),
       this.paymentMethodList.exec({ notebookId }),
       this.notebooks.findOne({ where: { id: notebookId } }),
     ]);
-    const today = isoToday(notebook?.timezone ?? 'America/Sao_Paulo');
+    const timezone = notebook?.timezone ?? 'America/Sao_Paulo';
+    const today = isoToday(timezone);
 
     const byDate = (a: { date: string }, b: { date: string }): number =>
       a.date.localeCompare(b.date);
@@ -182,6 +198,7 @@ export class MonthUseCase {
       purchaseAmount: null,
       paidDate: bill.paidDate,
       bill: billInfo(bill),
+      invoice: null,
     });
 
     const fromTranche = (tranche: TrancheDueView): MonthLine => ({
@@ -198,6 +215,28 @@ export class MonthUseCase {
       purchaseAmount: tranche.tranche ? tranche.purchaseAmount : null,
       paidDate: null,
       bill: null,
+      invoice: null,
+    });
+
+    const fromInvoice = (view: ConsolidatedView): MonthLine => ({
+      key: `invoice-${view.paymentMethod.id}-${view.referenceMonth}`,
+      description: `Fatura ${view.paymentMethod.description}`,
+      date: view.dueDate,
+      amount: sum([view.total]),
+      type: TransactionType.Expense,
+      status: view.closedAt ? 'paid' : 'pending',
+      billId: null,
+      transactionId: null,
+      paymentMethod: view.paymentMethod.description,
+      tranche: null,
+      purchaseAmount: null,
+      paidDate: view.closedAt ? isoDay(view.closedAt, timezone) : null,
+      bill: null,
+      invoice: {
+        paymentMethodId: view.paymentMethod.id,
+        startDate: view.startDate,
+        endDate: view.endDate,
+      },
     });
 
     const cards: CardGroup[] = methods.flatMap((method) => {
@@ -263,15 +302,21 @@ export class MonthUseCase {
               ? 'closed'
               : 'open',
           total: sum(items.map((item) => item.amount)),
+          // Pela data, e não pelo registro: recorrência não avisa quando cai.
+          charged:
+            window.startDate > today
+              ? 0
+              : sum(items.filter((item) => item.date <= today).map((item) => item.amount)),
           items,
         },
       ];
     });
 
     // Pendentes primeiro: é o que pede ação. Dentro de cada parte, por data.
-    const billLines = bills.items
-      .filter((bill) => bill.paymentMethod.kind !== 'credit')
-      .map(fromBill)
+    const billLines = [
+      ...bills.items.filter((bill) => bill.paymentMethod.kind !== 'credit').map(fromBill),
+      ...due.map(fromInvoice),
+    ]
       .sort((a, b) =>
         a.status === b.status ? byDate(a, b) : a.status === 'pending' ? -1 : 1,
       );
@@ -281,28 +326,19 @@ export class MonthUseCase {
       .map(fromTranche)
       .sort(byDate);
 
-    const totals = (
-      billPart: MonthLine[],
-      cardPart: CardGroup[],
-    ): MonthTotals => {
+    const totals = (billPart: MonthLine[]): MonthTotals => {
       const lines = [...billPart, ...entries];
-      const income = sum(
-        lines.filter((line) => line.type === TransactionType.Income).map((line) => line.amount),
-      );
-      const expense = sum([
-        ...lines.filter((line) => line.type === TransactionType.Expense).map((line) => line.amount),
-        ...cardPart.map((card) => card.total),
-      ]);
-      return {
-        income,
-        expense,
-        balance: sum([income, -expense]),
-        breakdown: {
-          bills: sum(billPart.map(signed)),
-          cards: -sum(cardPart.map((card) => card.total)),
-          entries: sum(entries.map(signed)),
-        },
+      const spent = (part: MonthLine[]): number =>
+        -sum(part.filter((line) => line.type === TransactionType.Expense).map((line) => line.amount));
+      const parts = {
+        income: sum(
+          lines.filter((line) => line.type === TransactionType.Income).map((line) => line.amount),
+        ),
+        bills: spent(billPart.filter((line) => !line.invoice)),
+        invoices: spent(billPart.filter((line) => line.invoice)),
+        entries: spent(entries),
       };
+      return { ...parts, balance: sum(Object.values(parts)) };
     };
 
     return {
@@ -316,11 +352,13 @@ export class MonthUseCase {
         closingDay: method.closingDay,
       })),
       totals: {
-        planned: totals(billLines, cards),
-        actual: totals(
-          paid(billLines),
-          cards.filter((card) => card.status === 'paid'),
-        ),
+        planned: totals(billLines),
+        actual: totals(paid(billLines)),
+        sections: {
+          cards: -sum(cards.map((card) => card.total)),
+          bills: sum(billLines.map(signed)),
+          entries: sum(entries.map(signed)),
+        },
       },
     };
   }
