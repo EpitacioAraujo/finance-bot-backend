@@ -3,6 +3,7 @@ import { UserEntity } from '@/modules/users/entities/user.entity';
 import { TranscribeService } from '@/modules/whatsapp/services/transcribe/transcribe.service';
 import { SpeakService } from '@/modules/ai/services/speak/speak.service';
 import { AgentReplyUseCase } from '@/modules/ai/use-cases/agent-reply/agent-reply.use-case';
+import { Focus } from '@/modules/ai/prompt';
 import { ValidationError } from '@/shared/errors';
 
 export interface ChatSendOutput {
@@ -32,10 +33,12 @@ export class ChatSendUseCase {
     user,
     notebookId,
     audio,
+    focus,
   }: {
     user: UserEntity;
     notebookId: string;
     audio: Buffer;
+    focus?: Focus;
   }): Promise<ChatSendOutput> {
     // O Buffer do multer é uma fatia de um pool compartilhado do Node; a cópia
     // é o que garante que só os bytes deste áudio sobem.
@@ -50,6 +53,7 @@ export class ChatSendUseCase {
       user,
       notebookId,
       incoming: [transcript],
+      focus,
     });
 
     // A partir daqui o agente já gravou. Deixar a voz estourar viraria 500, o

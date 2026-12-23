@@ -1,7 +1,7 @@
 import { TRANSACTION_TYPES } from '@/modules/finance/entities/transaction.entity';
 import { ValidationError } from '@/shared/errors';
 
-type FieldType = 'string' | 'number' | 'boolean' | 'date' | 'string[]';
+type FieldType = 'string' | 'number' | 'boolean' | 'date' | 'month' | 'string[]';
 
 interface Field {
   type: FieldType;
@@ -104,7 +104,7 @@ export const ACTIONS = {
   update_transaction: {
     kind: 'command',
     description:
-      'Altera um lançamento. O id precisa ter vindo de uma leitura desta conversa.',
+      'Altera um lançamento. O id precisa ter vindo de uma leitura desta conversa ou da linha aberta.',
     params: {
       id: { type: 'string', required: true },
       description: { type: 'string' },
@@ -116,7 +116,7 @@ export const ACTIONS = {
   delete_transaction: {
     kind: 'command',
     description:
-      'Apaga um lançamento. O id precisa ter vindo de uma leitura desta conversa.',
+      'Apaga um lançamento. O id precisa ter vindo de uma leitura desta conversa ou da linha aberta.',
     params: { id: { type: 'string', required: true } },
   },
   pay_tranche: {
@@ -129,11 +129,13 @@ export const ACTIONS = {
   },
   pay_bill: {
     kind: 'command',
-    description: 'Paga uma conta prevista, criando o lançamento dela.',
+    description:
+      'Paga (ou recebe) uma conta prevista, criando o lançamento dela. occurrenceDate é o vencimento que está sendo pago; date, o dia do pagamento.',
     params: {
       billId: { type: 'string', required: true },
       amount: { type: 'number' },
       date: { type: 'date' },
+      occurrenceDate: { type: 'date' },
       paymentMethod: { type: 'string' },
     },
   },
@@ -181,6 +183,19 @@ export const ACTIONS = {
       tag: { type: 'string' },
     },
   },
+  update_bill: {
+    kind: 'command',
+    description:
+      'Altera o cadastro de uma conta, em todos os meses: descrição e valor previsto. dueDay muda o dia de uma conta mensal e exige dueDayFrom, o mês em que o dia novo começa a valer. lastMonth encerra a conta: é o último mês em que ela aparece. Meses em YYYY-MM. O id precisa ter vindo de uma leitura desta conversa ou da linha aberta.',
+    params: {
+      id: { type: 'string', required: true },
+      description: { type: 'string' },
+      predictedAmount: { type: 'number' },
+      dueDay: { type: 'number', max: 31 },
+      dueDayFrom: { type: 'month' },
+      lastMonth: { type: 'month' },
+    },
+  },
 } as const satisfies Record<string, ActionSpec>;
 
 export type ActionName = keyof typeof ACTIONS;
@@ -189,6 +204,7 @@ export const isActionName = (value: string): value is ActionName =>
   Object.prototype.hasOwnProperty.call(ACTIONS, value);
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 const checkField = (
   action: string,
@@ -222,6 +238,9 @@ const checkField = (
   }
   if (field.type === 'date' && !ISO_DATE.test(value)) {
     throw new ValidationError(`${action}.${name} precisa estar em YYYY-MM-DD`);
+  }
+  if (field.type === 'month' && !ISO_MONTH.test(value)) {
+    throw new ValidationError(`${action}.${name} precisa estar em YYYY-MM`);
   }
   if (field.enum && !field.enum.includes(value)) {
     throw new ValidationError(

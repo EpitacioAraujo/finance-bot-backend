@@ -9,14 +9,14 @@ import {
   ActionResult,
   ActionRunnerService,
 } from '@/modules/ai/services/action-runner/action-runner.service';
-import { buildPrompt } from '@/modules/ai/prompt';
+import { buildPrompt, Focus } from '@/modules/ai/prompt';
 import { DomainError } from '@/shared/errors';
 import { isoToday } from '@/shared/date';
 
 const HISTORY_LIMIT = 60;
 const FALLBACK_REPLY = 'Não entendi direito. Pode mandar de novo?';
 
-/** Ids que o agente pode usar em update/delete: só o que ele leu nesta rodada. */
+/** Ids que o agente leu nesta rodada, e por isso pode usar em update/delete. */
 const collectIds = (results: ActionResult[]): Set<string> => {
   const ids = new Set<string>();
   const walk = (value: unknown): void => {
@@ -56,11 +56,14 @@ export class AgentReplyUseCase {
     user,
     notebookId,
     incoming,
+    focus,
   }: {
     user: UserEntity;
     /** Onde escrever. Quem chama resolve, porque cada canal resolve diferente. */
     notebookId: string;
     incoming: string[];
+    /** A linha aberta na tela; só o site manda. */
+    focus?: Focus;
   }): Promise<{ reply: string }> {
     const [paymentMethods, tags, history] = await Promise.all([
       this.paymentMethodList.exec({ notebookId }),
@@ -85,6 +88,7 @@ export class AgentReplyUseCase {
       tags: tags.map((tag) => tag.description),
       history,
       incoming,
+      focus,
     };
 
     let reply = FALLBACK_REPLY;
@@ -92,7 +96,7 @@ export class AgentReplyUseCase {
       let plan = await this.planRequest.exec({
         messages: buildPrompt(context),
       });
-      let knownIds = new Set<string>();
+      const knownIds = new Set([focus?.billId, focus?.transactionId].filter((id) => id !== undefined));
 
       // Uma rodada de leitura, e só uma: o agente pergunta, respondemos, ele
       // decide. Sem teto isso vira laço.
@@ -103,7 +107,7 @@ export class AgentReplyUseCase {
           expect: 'query',
           knownIds,
         });
-        knownIds = collectIds(results);
+        collectIds(results).forEach((id) => knownIds.add(id));
         plan = await this.planRequest.exec({
           messages: buildPrompt({ ...context, queryResults: results }),
         });

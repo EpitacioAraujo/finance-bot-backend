@@ -19,6 +19,7 @@ import { TrancheListService } from '@/modules/finance/services/tranche-list/tran
 import { TranchePayService } from '@/modules/finance/services/tranche-pay/tranche-pay.service';
 import { BillListService } from '@/modules/finance/services/bill-list/bill-list.service';
 import { BillCreateService } from '@/modules/finance/services/bill-create/bill-create.service';
+import { BillUpdateService } from '@/modules/finance/services/bill-update/bill-update.service';
 import { PaymentMethodResolveService } from '@/modules/finance/services/payment-method-resolve/payment-method-resolve.service';
 import { ReportService } from '@/modules/finance/services/report/report.service';
 import { ConsolidatedListUseCase } from '@/modules/finance/use-cases/consolidated-list/consolidated-list.use-case';
@@ -45,7 +46,7 @@ interface Input {
   notebookId: string;
   items: PlanItem[];
   expect: 'query' | 'command';
-  /** Ids que apareceram numa leitura desta rodada. */
+  /** Ids que apareceram numa leitura desta rodada, mais os da linha aberta na tela. */
   knownIds: Set<string>;
 }
 
@@ -77,6 +78,7 @@ export class ActionRunnerService {
     private readonly tranchePay: TranchePayService,
     private readonly billList: BillListService,
     private readonly billCreate: BillCreateService,
+    private readonly billUpdate: BillUpdateService,
     private readonly paymentMethodResolve: PaymentMethodResolveService,
     private readonly report: ReportService,
     private readonly consolidatedList: ConsolidatedListUseCase,
@@ -167,6 +169,7 @@ export class ActionRunnerService {
           billId: p.billId as string,
           amount: p.amount as number | undefined,
           date: p.date as string | undefined,
+          occurrenceDate: p.occurrenceDate as string | undefined,
           paymentMethod: p.paymentMethod as string | undefined,
         }),
       pay_consolidated: (notebookId, p) =>
@@ -202,6 +205,9 @@ export class ActionRunnerService {
           tagId: tag?.id,
         });
       },
+      update_bill: (notebookId, { id, ...changes }) =>
+        // `changes` já passou pelo catálogo: só tem os campos declarados lá.
+        this.billUpdate.exec({ notebookId, id: id as string, ...changes }),
     };
   }
 
@@ -239,12 +245,17 @@ export class ActionRunnerService {
         // Id inventado não existe — e se existir, é de outro registro.
         if (
           (item.action === 'update_transaction' ||
-            item.action === 'delete_transaction') &&
+            item.action === 'delete_transaction' ||
+            item.action === 'update_bill') &&
           !knownIds.has(params.id as string)
         ) {
           throw new ValidationError(
             `${item.action} exige um id vindo de uma leitura desta conversa`,
           );
+        }
+        // Sem o mês, o dia novo valeria também para o passado.
+        if (item.action === 'update_bill' && params.dueDay !== undefined && !params.dueDayFrom) {
+          throw new ValidationError('update_bill.dueDay exige dueDayFrom');
         }
 
         planned.push({ action: item.action, params });

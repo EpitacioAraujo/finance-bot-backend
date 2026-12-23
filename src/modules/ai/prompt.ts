@@ -1,6 +1,17 @@
 import { ACTIONS } from './catalog/actions';
 import { stamp } from '@/shared/date';
 
+/** A linha que o usuário tem aberta na tela enquanto fala. */
+export interface Focus {
+  description: string;
+  /** Vencimento da conta ou data do lançamento. */
+  date: string;
+  amount: number;
+  billId?: string;
+  /** Presente quando já foi pago, recebido ou é um gasto. */
+  transactionId?: string;
+}
+
 export interface PromptContext {
   today: string;
   now: Date;
@@ -9,6 +20,7 @@ export interface PromptContext {
   tags: string[];
   history: { role: 'user' | 'assistant'; content: string; createdAt: Date }[];
   incoming: string[];
+  focus?: Focus;
   /** Resultado das leituras da rodada anterior, quando houve. */
   queryResults?: unknown;
   /** Resultado das escritas, quando alguma falhou. */
@@ -46,7 +58,7 @@ const rules = (context: PromptContext): string =>
     '- Se o usuário aceitar algo que você propôs na mensagem anterior, o "isso"/"esse"',
     '  dele se refere ao que VOCÊ escreveu. Releia sua própria mensagem antes de perguntar de novo.',
     '- Use o nome da forma de pagamento e da tag, nunca um id.',
-    '- id em update/delete só se ele veio de uma leitura desta conversa.',
+    '- id em update/delete só se ele veio de uma leitura desta conversa ou da linha aberta.',
     '- Precisa consultar antes de decidir? Devolva queries e deixe actions vazio.',
     '- Mandou actions? O reply descreve o que FOI FEITO, no passado. Nunca pergunte',
     '  "confirma?" junto com actions: quando a resposta chega o sistema já executou.',
@@ -64,6 +76,31 @@ const rules = (context: PromptContext): string =>
       ([name, spec]) =>
         `- ${name} (${spec.kind}) — ${spec.description} params: ${JSON.stringify(spec.params)}`,
     ),
+  ].join('\n');
+
+/**
+ * O que fazer depende do estado: conta pendente mora no cadastro; paga, o valor
+ * e a data moram no lançamento.
+ */
+const openLine = ({ description, date, amount, billId, transactionId }: Focus): string =>
+  [
+    'O usuário está com esta linha aberta na tela agora:',
+    JSON.stringify({ description, date, amount, billId, transactionId }),
+    '"Esta", "essa conta" ou um pedido sem dizer de quem ("muda para 130") é sobre ela.',
+    'Se ele citar outra coisa pelo nome, ignore a linha. Não precisa consultar antes.',
+    ...(transactionId
+      ? [
+          '- Já lançada: valor e data mudam com update_transaction, e apagar é delete_transaction, com o transactionId.',
+          ...(billId
+            ? ['- Apagar o lançamento desfaz o pagamento. Nome, dia ou encerrar: update_bill com o billId.']
+            : []),
+        ]
+      : [
+          '- Ainda pendente: valor, nome, dia ou encerrar mudam com update_bill e o billId, e valem para todos os meses.',
+          `- Pagar ou receber: pay_bill com o billId e occurrenceDate ${date}.`,
+          '  "Paguei 145" com previsto de 130 é normal: registre com amount 145, sem perguntar.',
+        ]),
+    '- Excluir a conta de todos os meses só dá pela tela. Se pedirem, diga isso e ofereça encerrar.',
   ].join('\n');
 
 /**
@@ -96,6 +133,7 @@ export const buildPrompt = (context: PromptContext): PromptMessage[] => {
       content: `[${stamp(message.createdAt, context.timezone)}] ${message.content}`,
     })),
     { role: 'user', content: state(context) },
+    ...(context.focus ? [{ role: 'user' as const, content: openLine(context.focus) }] : []),
     {
       role: 'user',
       content: `[${stamp(context.now, context.timezone)}] ${context.incoming.join('\n')}`,

@@ -1,6 +1,6 @@
 import { ActionRunnerService } from './action-runner.service';
 
-// As 20 dependências ficam undefined de propósito: o caminho testado devolve
+// As dependências ficam undefined de propósito: o caminho testado devolve
 // antes de chamar qualquer handler. Se um dia executar, estoura aqui — que é
 // exatamente o que o segundo teste usa como prova.
 const runner = (): ActionRunnerService =>
@@ -42,5 +42,27 @@ describe('plano inválido', () => {
     expect(results).toEqual([
       { action: 'drop_table', ok: false, error: 'Ação desconhecida: drop_table' },
     ]);
+  });
+
+  it('não altera conta que o agente não leu', async () => {
+    const [result] = await runner().exec({
+      notebookId: 'u',
+      items: [{ action: 'update_bill', params: { id: 'b1', predictedAmount: 130 } }],
+      expect: 'command',
+      knownIds: new Set(['b2']),
+    });
+
+    expect(result).toMatchObject({ action: 'update_bill', ok: false });
+  });
+
+  it('dia novo sem mês de início não passa', async () => {
+    const [result] = await runner().exec({
+      notebookId: 'u',
+      items: [{ action: 'update_bill', params: { id: 'b1', dueDay: 10 } }],
+      expect: 'command',
+      knownIds: new Set(['b1']),
+    });
+
+    expect(result.error).toBe('update_bill.dueDay exige dueDayFrom');
   });
 });
